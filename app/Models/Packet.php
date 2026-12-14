@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\CarType;
+use Database\Factories\PacketFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+#[Fillable(['name', 'training_quota', 'price', 'car_type'])]
+class Packet extends Model
+{
+    /** @use HasFactory<PacketFactory> */
+    use HasFactory, SoftDeletes {
+        SoftDeletes::forceDelete as protected performForceDelete;
+    }
+
+    /**
+     * Force a hard delete on a soft deleted model while resetting state if restricted.
+     */
+    public function forceDelete(): ?bool
+    {
+        try {
+            return $this->performForceDelete();
+        } finally {
+            $this->forceDeleting = false;
+        }
+    }
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'training_quota' => 'integer',
+            'price' => 'integer',
+            'car_type' => CarType::class,
+        ];
+    }
+
+    /**
+     * Get the students currently assigned to this packet.
+     *
+     * @return HasMany<Student, $this>
+     */
+    public function students(): HasMany
+    {
+        return $this->hasMany(Student::class);
+    }
+}
