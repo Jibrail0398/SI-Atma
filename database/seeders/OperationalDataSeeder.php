@@ -26,7 +26,7 @@ class OperationalDataSeeder extends Seeder
      *
      * @var list<int>
      */
-    private const array LATEST_PAYMENT_DAY_OFFSETS = [0, 3, 10, 12, 14, 16, 17, 18, 19, 20];
+    private const LATEST_PAYMENT_DAY_OFFSETS = [0, 3, 10, 12, 14, 16, 17, 18, 19, 20];
 
     /**
      * Seed 10 students, 100 historical payments, and 100 conflict-free schedules.

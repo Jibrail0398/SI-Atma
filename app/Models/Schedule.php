@@ -24,7 +24,7 @@ class Schedule extends Model
      *
      * @var list<string>
      */
-    public const array TIME_SLOTS = [
+    public const TIME_SLOTS = [
         '07:00-08:00',
         '08:00-09:00',
         '09:00-10:00',
@@ -44,7 +44,7 @@ class Schedule extends Model
      *
      * @var list<string>
      */
-    public const array NIGHT_TIME_SLOTS = [
+    public const NIGHT_TIME_SLOTS = [
         '17:00-18:00',
         '18:00-19:00',
         '19:00-20:00',
@@ -53,7 +53,7 @@ class Schedule extends Model
     /**
      * Additional night session fee in Rupiah.
      */
-    public const int NIGHT_FEE_AMOUNT = 5000;
+    public const NIGHT_FEE_AMOUNT = 5000;
 
     /**
      * Calculate the night fee for a given time slot.
