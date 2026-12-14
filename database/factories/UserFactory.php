@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserBranch;
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -26,20 +28,54 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
+            'username' => fake()->unique()->userName(),
             'password' => static::$password ??= Hash::make('password'),
+            'phone' => fake()->numerify('08##########'),
+            'branch' => UserBranch::All,
+            'address' => fake()->address(),
+            'role' => UserRole::Instructor,
+            'photo' => null,
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Set the user's role to superadmin.
      */
-    public function unverified(): static
+    public function superadmin(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+        return $this->state(fn (array $attributes): array => [
+            'role' => UserRole::Superadmin,
+        ]);
+    }
+
+    /**
+     * Set the user's role to admin.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'role' => UserRole::Admin,
+        ]);
+    }
+
+    /**
+     * Set the user's role to instructor.
+     */
+    public function instructor(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'role' => UserRole::Instructor,
+        ]);
+    }
+
+    /**
+     * Set the user's assigned branch.
+     */
+    public function forBranch(UserBranch $branch): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'branch' => $branch,
         ]);
     }
 }
