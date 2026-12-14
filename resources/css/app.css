@@ -1,9 +1,38 @@
 @import 'tailwindcss';
+@import 'flowbite/src/themes/default';
+@plugin 'flowbite/plugin';
 
+@source '../../node_modules/flowbite';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Brand — Fun & Energetic Yellow */
+    --color-brand-50: #FFFBEB;
+    --color-brand-100: #FEF3C7;
+    --color-brand-200: #FDE68A;
+    --color-brand-300: #FDE047;
+    --color-brand-400: #FACC15;
+    --color-brand-500: #EAB308;
+    --color-brand-600: #CA8A04;
+    --color-brand-700: #A16207;
+
+    /* Surfaces & Neutrals (Slate) */
+    --color-canvas: #F8FAFC;
+    --color-surface: #FFFFFF;
+    --color-surface-muted: #F1F5F9;
+    --color-line: #E2E8F0;
+    --color-line-strong: #CBD5E1;
+
+    /* Typography / Ink */
+    --color-ink: #0F172A;
+    --color-ink-secondary: #334155;
+    --color-ink-muted: #64748B;
+}
+
+[x-cloak] {
+    display: none !important;
 }
