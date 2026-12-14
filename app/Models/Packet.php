@@ -53,4 +53,14 @@ class Packet extends Model
     {
         return $this->hasMany(Student::class);
     }
+
+    /**
+     * Get the payments associated with this packet.
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
 }

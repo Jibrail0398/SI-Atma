@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable(['brand', 'license_plate', 'car_type', 'photo'])]
@@ -52,5 +53,15 @@ class Car extends Model
         return Attribute::make(
             set: fn (string $value): string => strtoupper(trim($value)),
         );
+    }
+
+    /**
+     * Get the training schedules assigned to this car.
+     *
+     * @return HasMany<Schedule, $this>
+     */
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(Schedule::class);
     }
 }
