@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 #[Fillable(['user_id', 'action', 'subject_type', 'subject_id', 'description', 'properties', 'ip_address', 'user_agent'])]
 class ActivityLog extends Model
@@ -19,6 +20,20 @@ class ActivityLog extends Model
      * Activity logs are append-only and have no updated_at column.
      */
     public const UPDATED_AT = null;
+
+    /**
+     * Enforce append-only immutability at the Eloquent model layer.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (): void {
+            throw new LogicException('Activity logs are immutable.');
+        });
+
+        static::deleting(function (): void {
+            throw new LogicException('Activity logs are immutable.');
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

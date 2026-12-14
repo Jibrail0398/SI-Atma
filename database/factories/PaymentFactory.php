@@ -29,8 +29,12 @@ class PaymentFactory extends Factory
             'amount' => function (array $attributes): int {
                 $packetId = $attributes['packet_id'] ?? null;
 
-                if (is_int($packetId)) {
-                    return Packet::withTrashed()->find($packetId)?->price ?? 800000;
+                if ($packetId instanceof Packet) {
+                    return $packetId->price;
+                }
+
+                if (is_int($packetId) || (is_string($packetId) && is_numeric($packetId))) {
+                    return Packet::withTrashed()->find((int) $packetId)?->price ?? 800000;
                 }
 
                 return 800000;

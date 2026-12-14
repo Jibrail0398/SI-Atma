@@ -104,7 +104,13 @@ test('activity_logs table is append-only without updated_at or deleted_at and ac
 
     $user->delete();
 
+    expect(fn () => $log->update(['description' => 'Tampered description']))
+        ->toThrow(LogicException::class, 'Activity logs are immutable.');
+    expect(fn () => $log->delete())
+        ->toThrow(LogicException::class, 'Activity logs are immutable.');
+
     expect($log->fresh()->subject_id)->toBe($payment->id)
+        ->and($log->fresh()->description)->not->toBe('Tampered description')
         ->and($log->fresh()->properties)->toBe(['new' => ['amount' => $payment->amount]])
         ->and($log->fresh()->user)->not->toBeNull()
         ->and($failedLoginLog->user)->toBeNull();
@@ -131,17 +137,32 @@ test('transaction and audit schemas, composite indexes, remaining factory states
         ->and(Schema::hasIndex('schedules', 'idx_schedules_car_date'))->toBeTrue()
         ->and(Schema::hasIndex('schedules', 'idx_schedules_student_status'))->toBeTrue();
 
+    $customPacket = Packet::factory()->create(['price' => 960000]);
+    $stringPacketPayment = Payment::factory()->create([
+        'packet_id' => (string) $customPacket->id,
+    ]);
     $defaultPayment = Payment::factory()->rejected()->cash()->create();
-    expect($defaultPayment->status)->toBe(PaymentStatus::Rejected)
+    expect($stringPacketPayment->amount)->toBe(960000)
+        ->and($defaultPayment->status)->toBe(PaymentStatus::Rejected)
         ->and($defaultPayment->payment_method)->toBe(PaymentMethod::Cash)
         ->and($defaultPayment->payment_evidence)->toBeNull()
         ->and($defaultPayment->branch)->toBeInstanceOf(Branch::class)
         ->and($defaultPayment->amount)->toBeInt();
 
+    $maticPacket = Packet::factory()->matic()->create();
+    $maticStudent = Student::factory()->create(['packet_id' => $maticPacket->id]);
+    $alignedSchedule = Schedule::factory()->create(['student_id' => $maticStudent->id]);
+    $defaultSchedules = Schedule::factory()->count(8)->create();
     $daySchedule = Schedule::factory()->daySlot()->onGoing()->create();
     $cancelledSchedule = Schedule::factory()->cancelled()->create(['time_slot' => '18:00-19:00']);
 
-    expect($daySchedule->status)->toBe(ScheduleStatus::OnGoing)
+    foreach ($defaultSchedules as $defaultSchedule) {
+        expect($defaultSchedule->car->car_type)->toBe($defaultSchedule->student->packet->car_type);
+    }
+
+    expect($alignedSchedule->car->car_type)->toBe($maticPacket->car_type)
+        ->and($daySchedule->car->car_type)->toBe($daySchedule->student->packet->car_type)
+        ->and($daySchedule->status)->toBe(ScheduleStatus::OnGoing)
         ->and($daySchedule->night_fee)->toBe(0)
         ->and(Schedule::NIGHT_TIME_SLOTS)->not->toContain($daySchedule->time_slot)
         ->and($daySchedule->session_date)->toBeInstanceOf(Carbon::class)
@@ -165,4 +186,13 @@ test('transaction and audit schemas, composite indexes, remaining factory states
 
     expect(fn () => $daySchedule->car->forceDelete())->toThrow(QueryException::class);
     expect(fn () => $defaultPayment->packet->forceDelete())->toThrow(QueryException::class);
+
+    $auditOnlyUser = User::factory()->admin()->create();
+    ActivityLog::factory()->create([
+        'user_id' => $auditOnlyUser->id,
+        'action' => ActivityAction::Login,
+    ]);
+
+    expect($auditOnlyUser->schedules()->count())->toBe(0);
+    expect(fn () => $auditOnlyUser->forceDelete())->toThrow(QueryException::class);
 });

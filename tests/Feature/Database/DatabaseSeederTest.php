@@ -152,14 +152,46 @@ test('seeded master catalog, instructors, branch coverage, night slots, and 12-m
 
     expect($distinctPaymentMonths->count())->toBeGreaterThanOrEqual(10);
 
-    foreach (Student::with('payments')->get() as $student) {
+    $todayDate = now()->toDateString();
+
+    expect(
+        Schedule::whereDate('session_date', $todayDate)
+            ->where('status', ScheduleStatus::Complete)
+            ->where('night_fee', Schedule::NIGHT_FEE_AMOUNT)
+            ->exists()
+    )->toBeTrue()
+        ->and(
+            Payment::whereDate('created_at', $todayDate)
+                ->where('status', PaymentStatus::Approved)
+                ->exists()
+        )->toBeTrue();
+
+    foreach (Student::with(['packet', 'payments', 'schedules'])->get() as $student) {
+        expect($student->payments->pluck('created_at')->unique()->count())->toBe(10);
+
+        $latestPaymentOverall = $student->payments->sortByDesc('created_at')->first();
         $latestApprovedPayment = $student->payments
             ->where('status', PaymentStatus::Approved)
             ->sortByDesc('created_at')
             ->first();
 
         expect($latestApprovedPayment)->not->toBeNull()
+            ->and($latestPaymentOverall?->id)->toBe($latestApprovedPayment->id)
             ->and($latestApprovedPayment->packet_id)->toBe($student->packet_id)
             ->and($latestApprovedPayment->branch)->toBe($student->branch);
+
+        $latestPaymentDate = $latestApprovedPayment->created_at->toDateString();
+
+        foreach ($student->schedules as $schedule) {
+            expect($schedule->session_date->toDateString() >= $latestPaymentDate)->toBeTrue()
+                ->and($schedule->created_at->gte($latestApprovedPayment->created_at))->toBeTrue();
+        }
+
+        foreach ($student->schedules->where('status', ScheduleStatus::Complete) as $completeSchedule) {
+            expect($completeSchedule->session_date->toDateString() >= $latestPaymentDate)->toBeTrue();
+        }
+
+        $completeCount = $student->schedules->where('status', ScheduleStatus::Complete)->count();
+        expect($student->remaining_quota)->toBe($student->packet->training_quota - $completeCount);
     }
 });

@@ -26,8 +26,16 @@ class StudentFactory extends Factory
             'address' => fake()->address(),
             'branch' => fake()->randomElement(Branch::cases()),
             'packet_id' => Packet::factory(),
-            'remaining_quota' => fake()->numberBetween(1, 10),
             'status' => StudentStatus::Active,
+            'remaining_quota' => function (array $attributes): int {
+                $status = $attributes['status'] ?? StudentStatus::Active;
+
+                if ($status !== StudentStatus::Active) {
+                    return 0;
+                }
+
+                return $this->activeQuotaForPacket($attributes['packet_id'] ?? null);
+            },
         ];
     }
 
@@ -38,7 +46,9 @@ class StudentFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'status' => StudentStatus::Active,
-            'remaining_quota' => max(1, (int) ($attributes['remaining_quota'] ?? 5)),
+            'remaining_quota' => is_int($attributes['remaining_quota'] ?? null) && $attributes['remaining_quota'] > 0
+                ? $attributes['remaining_quota']
+                : fn (array $resolved): int => $this->activeQuotaForPacket($resolved['packet_id'] ?? null),
         ]);
     }
 
@@ -72,5 +82,21 @@ class StudentFactory extends Factory
         return $this->state(fn (array $attributes): array => [
             'branch' => $branch,
         ]);
+    }
+
+    /**
+     * Derive a valid active remaining quota within 1..packet->training_quota.
+     */
+    private function activeQuotaForPacket(mixed $packetId): int
+    {
+        $trainingQuota = 5;
+
+        if ($packetId instanceof Packet) {
+            $trainingQuota = $packetId->training_quota;
+        } elseif (is_int($packetId) || (is_string($packetId) && is_numeric($packetId))) {
+            $trainingQuota = Packet::withTrashed()->find((int) $packetId)?->training_quota ?? 5;
+        }
+
+        return fake()->numberBetween(1, max(1, $trainingQuota));
     }
 }

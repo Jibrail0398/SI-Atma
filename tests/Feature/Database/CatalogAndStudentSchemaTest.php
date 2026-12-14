@@ -82,8 +82,16 @@ test('packets, cars, and students schemas match specification and factory states
         ]))->toBeTrue();
 
     $manualCar = Car::factory()->manual()->create();
+    $fiveQuotaPacket = Packet::factory()->create(['training_quota' => 5]);
+    $defaultActiveStudents = Student::factory()->count(15)->create([
+        'packet_id' => $fiveQuotaPacket->id,
+    ]);
     $completedStudent = Student::factory()->complete()->create();
     $expiredStudent = Student::factory()->expired()->create();
+
+    foreach ($defaultActiveStudents as $activeStudent) {
+        expect($activeStudent->remaining_quota)->toBeBetween(1, 5);
+    }
 
     expect($manualCar->car_type)->toBe(CarType::Manual)
         ->and($completedStudent->status)->toBe(StudentStatus::Complete)

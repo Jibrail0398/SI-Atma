@@ -22,6 +22,13 @@ use RuntimeException;
 class OperationalDataSeeder extends Seeder
 {
     /**
+     * Days ago for each student's latest Approved payment (paymentIndex = 9).
+     *
+     * @var list<int>
+     */
+    private const array LATEST_PAYMENT_DAY_OFFSETS = [0, 3, 10, 12, 14, 16, 17, 18, 19, 20];
+
+    /**
      * Seed 10 students, 100 historical payments, and 100 conflict-free schedules.
      */
     public function run(): void
@@ -63,6 +70,20 @@ class OperationalDataSeeder extends Seeder
         Packet $matic10Packet,
         Carbon $referenceNow,
     ): array {
+        $todayActiveScheduleStatuses = [
+            ScheduleStatus::Complete,
+            ScheduleStatus::Cancelled,
+            ...array_fill(0, 8, ScheduleStatus::OnGoing),
+        ];
+
+        $recentActiveScheduleStatuses = [
+            ScheduleStatus::Complete,
+            ScheduleStatus::Complete,
+            ScheduleStatus::Complete,
+            ScheduleStatus::Cancelled,
+            ...array_fill(0, 6, ScheduleStatus::OnGoing),
+        ];
+
         $activeScheduleStatuses = [
             ScheduleStatus::Complete,
             ScheduleStatus::Complete,
@@ -110,9 +131,9 @@ class OperationalDataSeeder extends Seeder
                 'address' => 'Jl. Surotokunto No. 12, Wirasaba, Karawang Timur',
                 'branch' => Branch::Wirasaba,
                 'packet' => $manual12Packet,
-                'remaining_quota' => 6,
+                'remaining_quota' => 11,
                 'status' => StudentStatus::Active,
-                'schedule_statuses' => $activeScheduleStatuses,
+                'schedule_statuses' => $todayActiveScheduleStatuses,
             ],
             [
                 'name' => 'Siti Nurhaliza',
@@ -120,9 +141,9 @@ class OperationalDataSeeder extends Seeder
                 'address' => 'Perum Citra Kebun Mas Blok A3, Margasari, Karawang Timur',
                 'branch' => Branch::Margasari,
                 'packet' => $matic12Packet,
-                'remaining_quota' => 6,
+                'remaining_quota' => 9,
                 'status' => StudentStatus::Active,
-                'schedule_statuses' => $activeScheduleStatuses,
+                'schedule_statuses' => $recentActiveScheduleStatuses,
             ],
             [
                 'name' => 'Rangga Permana',
@@ -297,21 +318,27 @@ class OperationalDataSeeder extends Seeder
     {
         $evenMonthOffsets = [11, 10, 8, 7, 5, 4, 3, 2];
         $oddMonthOffsets = [11, 9, 8, 6, 5, 4, 3, 2];
-        $latestDayOffsets = [0, 1, 2, 3, 5, 7, 10, 12, 15, 18];
 
         if ($paymentIndex === 9) {
-            if ($studentIndex === 0) {
-                return $referenceNow->copy();
+            $dayOffset = self::LATEST_PAYMENT_DAY_OFFSETS[$studentIndex];
+
+            if ($dayOffset === 0) {
+                $todaySixAm = $referenceNow->copy()->startOfDay()->setTime(6, 0);
+
+                return $referenceNow->lt($todaySixAm)
+                    ? $referenceNow->copy()->startOfDay()
+                    : $todaySixAm;
             }
 
             return $referenceNow->copy()
-                ->subDays($latestDayOffsets[$studentIndex])
-                ->setTime(10 + ($studentIndex % 6), 15);
+                ->subDays($dayOffset)
+                ->startOfDay()
+                ->setTime(6, 0);
         }
 
         if ($paymentIndex === 8) {
             return $referenceNow->copy()
-                ->subDays(22 + $studentIndex)
+                ->subDays(23 + $studentIndex)
                 ->setTime(17, 30);
         }
 
@@ -343,7 +370,6 @@ class OperationalDataSeeder extends Seeder
     ): void {
         $today = $referenceNow->copy()->startOfDay();
         $timeSlots = Schedule::TIME_SLOTS;
-        $slotCount = count($timeSlots);
         $instructorCount = count($instructors);
 
         /** @var array<string, true> $usedInstructorSlots */
@@ -358,20 +384,29 @@ class OperationalDataSeeder extends Seeder
             $packet = $entry['packet'];
             $eligibleCars = $packet->car_type === CarType::Manual ? $manualCars : $maticCars;
             $carCount = count($eligibleCars);
+            $latestDayOffset = self::LATEST_PAYMENT_DAY_OFFSETS[$studentIndex];
+            $latestApprovedPaymentAt = $this->paymentTimestampFor($referenceNow, $studentIndex, 9);
+            $scheduleTimestamp = $latestApprovedPaymentAt->gt($referenceNow)
+                ? $latestApprovedPaymentAt->copy()
+                : $referenceNow->copy();
 
             foreach ($entry['schedule_statuses'] as $scheduleIndex => $status) {
-                $preferredSlotIndex = ($studentIndex * 5 + $scheduleIndex * 7) % $slotCount;
+                $candidateSlots = ($studentIndex === 0 && $scheduleIndex === 0)
+                    ? Schedule::NIGHT_TIME_SLOTS
+                    : $timeSlots;
+                $candidateSlotCount = count($candidateSlots);
+                $preferredSlotIndex = ($studentIndex * 5 + $scheduleIndex * 7) % $candidateSlotCount;
                 $assigned = false;
 
                 $dayCandidates = $status === ScheduleStatus::OnGoing
-                    ? $this->buildDayOffsets(1, 14, ($studentIndex + $scheduleIndex) % 6)
-                    : $this->buildDayOffsets(-21, 0, ($studentIndex * 2 + $scheduleIndex) % 15);
+                    ? $this->buildDayOffsets(1, 14, $studentIndex * 2 + $scheduleIndex)
+                    : $this->buildDayOffsets(-$latestDayOffset, 0, $studentIndex * 3 + $scheduleIndex);
 
                 foreach ($dayCandidates as $dayOffset) {
                     $sessionDate = $today->copy()->addDays($dayOffset)->toDateString();
 
-                    for ($slotAttempt = 0; $slotAttempt < $slotCount; $slotAttempt++) {
-                        $timeSlot = $timeSlots[($preferredSlotIndex + $slotAttempt) % $slotCount];
+                    for ($slotAttempt = 0; $slotAttempt < $candidateSlotCount; $slotAttempt++) {
+                        $timeSlot = $candidateSlots[($preferredSlotIndex + $slotAttempt) % $candidateSlotCount];
                         $slotKey = $sessionDate.'|'.$timeSlot;
                         $studentKey = $slotKey.'|'.$student->id;
 
@@ -409,7 +444,7 @@ class OperationalDataSeeder extends Seeder
                         $usedCarSlots[$slotKey.'|'.$selectedCar->id] = true;
                         $usedInstructorSlots[$slotKey.'|'.$selectedInstructor->id] = true;
 
-                        Schedule::create([
+                        $schedule = new Schedule([
                             'branch' => $student->branch,
                             'session_date' => $sessionDate,
                             'time_slot' => $timeSlot,
@@ -419,6 +454,9 @@ class OperationalDataSeeder extends Seeder
                             'night_fee' => Schedule::nightFeeForSlot($timeSlot),
                             'status' => $status,
                         ]);
+                        $schedule->created_at = $scheduleTimestamp->copy();
+                        $schedule->updated_at = $scheduleTimestamp->copy();
+                        $schedule->save();
 
                         $assigned = true;
                         break 2;

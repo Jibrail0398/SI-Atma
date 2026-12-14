@@ -28,7 +28,30 @@ class ScheduleFactory extends Factory
             'time_slot' => fake()->randomElement(Schedule::TIME_SLOTS),
             'instructor_id' => User::factory()->instructor(),
             'student_id' => Student::factory(),
-            'car_id' => Car::factory(),
+            'car_id' => function (array $attributes): CarFactory {
+                $studentId = $attributes['student_id'] ?? null;
+
+                if ($studentId instanceof Student) {
+                    $carType = $studentId->packet?->car_type;
+
+                    if ($carType !== null) {
+                        return Car::factory()->state(['car_type' => $carType]);
+                    }
+                }
+
+                if (is_int($studentId) || (is_string($studentId) && is_numeric($studentId))) {
+                    $carType = Student::withTrashed()
+                        ->find((int) $studentId)
+                        ?->packet
+                        ?->car_type;
+
+                    if ($carType !== null) {
+                        return Car::factory()->state(['car_type' => $carType]);
+                    }
+                }
+
+                return Car::factory();
+            },
             'night_fee' => fn (array $attributes): int => Schedule::nightFeeForSlot((string) $attributes['time_slot']),
             'status' => ScheduleStatus::OnGoing,
         ];
