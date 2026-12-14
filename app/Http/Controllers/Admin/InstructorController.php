@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\ScheduleStatus;
+use App\Enums\UserBranch;
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Models\Schedule;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class InstructorController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $search = trim((string) $request->query('search', ''));
+
+        $instructors = User::query()
+            ->where('role', UserRole::Instructor)
+            ->when($search !== '', static function ($query) use ($search): void {
+                $query->where(static function ($subQuery) use ($search): void {
+                    $subQuery->where('name', 'like', "%{$search}%")
+                        ->orWhere('username', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
+            })
+            ->latest('created_at')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('admin.instructors.index', [
+            'instructors' => $instructors,
+            'branches' => UserBranch::cases(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'username')],
+            'password' => ['required', 'string', 'min:6'],
+            'phone' => ['nullable', 'string', 'max:25'],
+            'branch' => ['required', Rule::in(UserBranch::values())],
+            'address' => ['required', 'string'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'username.unique' => 'Username sudah terdaftar sebelumnya.',
+        ]);
+
+        $photoPath = $request->hasFile('photo')
+            ? $request->file('photo')->store('avatars', 'public')
+            : null;
+
+        User::query()->create([
+            'name' => $validated['name'],
+            'username' => $validated['username'],
+            'password' => $validated['password'],
+            'phone' => $validated['phone'] ?? null,
+            'branch' => $validated['branch'],
+            'address' => $validated['address'],
+            'role' => UserRole::Instructor,
+            'photo' => $photoPath,
+        ]);
+
+        return redirect()
+            ->route('admin.instructors.index')
+            ->with('toast_success', 'Data instruktur berhasil ditambahkan.');
+    }
+
+    public function update(Request $request, User $instructor): RedirectResponse
+    {
+        if ($instructor->role !== UserRole::Instructor) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'username')->ignore($instructor->id)],
+            'password' => ['nullable', 'string', 'min:6'],
+            'phone' => ['nullable', 'string', 'max:25'],
+            'branch' => ['required', Rule::in(UserBranch::values())],
+            'address' => ['required', 'string'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'username.unique' => 'Username sudah terdaftar sebelumnya.',
+        ]);
+
+        $payload = [
+            'name' => $validated['name'],
+            'username' => $validated['username'],
+            'phone' => $validated['phone'] ?? null,
+            'branch' => $validated['branch'],
+            'address' => $validated['address'],
+        ];
+
+        if (filled($validated['password'] ?? null)) {
+            $payload['password'] = $validated['password'];
+        }
+
+        if ($request->hasFile('photo')) {
+            if ($instructor->photo) {
+                Storage::disk('public')->delete($instructor->photo);
+            }
+            $payload['photo'] = $request->file('photo')->store('avatars', 'public');
+        }
+
+        $instructor->update($payload);
+
+        return redirect()
+            ->route('admin.instructors.index')
+            ->with('toast_success', 'Data instruktur berhasil diperbarui.');
+    }
+
+    public function destroy(User $instructor): RedirectResponse
+    {
+        if ($instructor->role !== UserRole::Instructor) {
+            abort(404);
+        }
+
+        $hasOnGoingSchedules = Schedule::query()
+            ->where('instructor_id', $instructor->id)
+            ->where('status', ScheduleStatus::OnGoing)
+            ->exists();
+
+        if ($hasOnGoingSchedules) {
+            return back()->with('toast_error', 'Instruktur tidak dapat dihapus karena masih memiliki jadwal berstatus Berlangsung.');
+        }
+
+        $instructor->delete();
+
+        return redirect()
+            ->route('admin.instructors.index')
+            ->with('toast_success', 'Data instruktur berhasil dihapus.');
+    }
+}

@@ -135,7 +135,7 @@
         <nav class="flex-1 space-y-5 overflow-y-auto px-3 py-4">
             @foreach ($navGroups as $group)
                 <div>
-                    <p class="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <p class="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                         {{ $group['label'] }}
                     </p>
                     <ul class="space-y-1">
@@ -147,7 +147,7 @@
                                         ? 'border-l-4 border-brand-400 bg-brand-50 font-semibold text-slate-900'
                                         : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                                 >
-                                    <span class="{{ $item['active'] ? 'text-amber-700' : 'text-slate-400' }} shrink-0">
+                                    <span class="{{ $item['active'] ? 'text-amber-700' : 'text-slate-500' }} shrink-0">
                                         @switch($item['icon'])
                                             @case('dashboard')
                                                 <svg class="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

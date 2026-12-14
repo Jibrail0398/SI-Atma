@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use App\Enums\Branch;
 use App\Enums\StudentStatus;
 use Database\Factories\StudentFactory;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Student extends Model
 {
     /** @use HasFactory<StudentFactory> */
-    use HasFactory, SoftDeletes {
+    use HasFactory, LogsActivity, SoftDeletes {
         SoftDeletes::forceDelete as protected performForceDelete;
     }
 

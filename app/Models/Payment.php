@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use App\Enums\Branch;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Payment extends Model
 {
     /** @use HasFactory<PaymentFactory> */
-    use HasFactory, HasUuids, SoftDeletes {
+    use HasFactory, HasUuids, LogsActivity, SoftDeletes {
         SoftDeletes::forceDelete as protected performForceDelete;
     }
 

@@ -43,7 +43,7 @@
 
                 <div class="relative w-full sm:max-w-xs md:max-w-sm">
                     <label for="table-search-{{ $searchName }}" class="sr-only">{{ $searchPlaceholder }}</label>
-                    <div class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-slate-400">
+                    <div class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-slate-500">
                         <svg class="h-4 w-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
                         </svg>
@@ -54,7 +54,7 @@
                         name="{{ $searchName }}"
                         value="{{ $currentSearch }}"
                         placeholder="{{ $searchPlaceholder }}"
-                        class="block h-10 w-full rounded-lg border border-slate-300 bg-white ps-9 pe-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400"
+                        class="block h-10 w-full rounded-lg border border-slate-300 bg-white ps-9 pe-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400"
                     >
                 </div>
 
@@ -77,7 +77,7 @@
                             href="{{ $formAction.(count($searchHiddenFields) ? '?'.http_build_query($searchHiddenFields) : '') }}"
                             class="inline-flex h-10 items-center justify-center rounded-lg px-3 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
                         >
-                            Reset
+                            Atur Ulang
                         </a>
                     @endif
                 </div>
@@ -125,7 +125,7 @@
                 {{-- Tombol Sebelumnya / Nomor / Berikutnya --}}
                 <div class="flex flex-wrap items-center gap-1">
                     @if ($paginator->onFirstPage())
-                        <span class="inline-flex h-9 cursor-not-allowed items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-400 sm:text-sm">
+                        <span class="inline-flex h-9 cursor-not-allowed items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-500 sm:text-sm">
                             Sebelumnya
                         </span>
                     @else
@@ -145,7 +145,7 @@
                             1
                         </a>
                         @if ($startPage > 2)
-                            <span class="px-1 text-slate-400">…</span>
+                            <span class="px-1 text-slate-500">…</span>
                         @endif
                     @endif
 
@@ -169,7 +169,7 @@
 
                     @if ($endPage < $lastPage)
                         @if ($endPage < $lastPage - 1)
-                            <span class="px-1 text-slate-400">…</span>
+                            <span class="px-1 text-slate-500">…</span>
                         @endif
                         <a
                             href="{{ $paginator->url($lastPage) }}"
@@ -187,7 +187,7 @@
                             Berikutnya
                         </a>
                     @else
-                        <span class="inline-flex h-9 cursor-not-allowed items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-400 sm:text-sm">
+                        <span class="inline-flex h-9 cursor-not-allowed items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-500 sm:text-sm">
                             Berikutnya
                         </span>
                     @endif

@@ -112,7 +112,7 @@
                                 autofocus
                                 autocomplete="username"
                                 placeholder="Contoh: admin"
-                                class="block h-11 w-full rounded-lg border {{ $errors->has('username') ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-300' : 'border-slate-300 focus:border-brand-500 focus:ring-brand-400' }} bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2"
+                                class="block h-11 w-full rounded-lg border {{ $errors->has('username') ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-300' : 'border-slate-300 focus:border-brand-500 focus:ring-brand-400' }} bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2"
                             >
                             @error('username')
                                 <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
@@ -132,13 +132,13 @@
                                     required
                                     autocomplete="current-password"
                                     placeholder="Masukkan kata sandi"
-                                    class="block h-11 w-full rounded-lg border {{ $errors->has('password') ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-300' : 'border-slate-300 focus:border-brand-500 focus:ring-brand-400' }} bg-white pe-11 ps-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2"
+                                    class="block h-11 w-full rounded-lg border {{ $errors->has('password') ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-300' : 'border-slate-300 focus:border-brand-500 focus:ring-brand-400' }} bg-white pe-11 ps-3.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2"
                                 >
                                 <button
                                     type="button"
                                     x-on:click="showPassword = !showPassword"
                                     :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                                    class="absolute inset-y-0 end-0 flex items-center px-3 text-slate-400 transition hover:text-slate-700 focus:outline-none"
+                                    class="absolute inset-y-0 end-0 flex items-center px-3 text-slate-500 transition hover:text-slate-800 focus:outline-none"
                                 >
                                     <svg x-show="!showPassword" class="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                         <path stroke="currentColor" stroke-width="2" d="M21 12c0 1.2-4.03 6-9 6s-9-4.8-9-6c0-1.2 4.03-6 9-6s9 4.8 9 6Z" />

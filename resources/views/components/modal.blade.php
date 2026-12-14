@@ -105,7 +105,7 @@
                     type="button"
                     x-on:click="hide()"
                     aria-label="Tutup modal"
-                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-400"
+                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-400"
                 >
                     <svg class="h-4 w-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
                         <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
@@ -116,6 +116,21 @@
 
         {{-- Body --}}
         <div class="flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
+            @php
+                $modalErrorBag = (isset($errors) && $errors instanceof \Illuminate\Support\ViewErrorBag)
+                    ? $errors
+                    : session('errors');
+            @endphp
+            @if ($modalErrorBag && $modalErrorBag->any() && old('_modal_id') === $id)
+                <div role="alert" class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 sm:text-sm">
+                    <p class="font-semibold">Mohon periksa kembali isian formulir:</p>
+                    <ul class="mt-1 list-disc space-y-0.5 ps-4">
+                        @foreach ($modalErrorBag->all() as $errorMessage)
+                            <li>{{ $errorMessage }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             {{ $slot }}
         </div>
 

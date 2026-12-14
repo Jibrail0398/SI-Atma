@@ -106,7 +106,7 @@ test('confirm delete modal renders soft-delete confirmation alert with DELETE me
     expect($html)
         ->toContain('role="alertdialog"')
         ->toContain('Konfirmasi Hapus Data')
-        ->toContain('soft delete')
+        ->toContain('arsip sementara')
         ->toContain('name="_method" value="DELETE"')
         ->toContain('Ya, Hapus')
         ->toContain('Batal');

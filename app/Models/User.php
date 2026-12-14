@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use App\Enums\UserBranch;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
@@ -18,7 +19,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes {
+    use HasFactory, LogsActivity, Notifiable, SoftDeletes {
         SoftDeletes::forceDelete as protected performForceDelete;
     }
 

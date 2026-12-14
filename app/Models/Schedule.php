@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use App\Enums\Branch;
 use App\Enums\ScheduleStatus;
 use Database\Factories\ScheduleFactory;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Schedule extends Model
 {
     /** @use HasFactory<ScheduleFactory> */
-    use HasFactory, SoftDeletes {
+    use HasFactory, LogsActivity, SoftDeletes {
         SoftDeletes::forceDelete as protected performForceDelete;
     }
 

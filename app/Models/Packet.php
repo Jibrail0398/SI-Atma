@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use App\Enums\CarType;
 use Database\Factories\PacketFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Packet extends Model
 {
     /** @use HasFactory<PacketFactory> */
-    use HasFactory, SoftDeletes {
+    use HasFactory, LogsActivity, SoftDeletes {
         SoftDeletes::forceDelete as protected performForceDelete;
     }
 
