@@ -9,19 +9,25 @@
         use App\Enums\CarType;
 
         $formatRupiah = static fn (int $amount): string => 'Rp '.number_format($amount, 0, ',', '.');
+        $isCreateOld = old('_modal_id') === 'create-packet-modal';
+        $isEditOld = old('_modal_id') === 'edit-packet-modal';
     @endphp
 
     <div
         x-data="{
             editForm: {
-                action: @js(old('_edit_action', '')),
-                name: @js(old('name', '')),
-                training_quota: @js(old('training_quota', 10)),
-                price: @js(old('price', 750000)),
-                car_type: @js(old('car_type', 'manual')),
+                action: @js($isEditOld ? old('_edit_action', '') : ''),
+                name: @js($isEditOld ? old('name', '') : ''),
+                training_quota: @js($isEditOld ? old('training_quota', 10) : 10),
+                price: @js($isEditOld ? old('price', 750000) : 750000),
+                car_type: @js($isEditOld ? old('car_type', 'manual') : 'manual'),
+                best_seller: @js($isEditOld ? (bool) old('best_seller', false) : false),
             },
             openEdit(payload) {
-                this.editForm = payload;
+                this.editForm = {
+                    ...payload,
+                    best_seller: Boolean(payload.best_seller),
+                };
                 $dispatch('open-modal', 'edit-packet-modal');
             }
         }"
@@ -38,11 +44,12 @@
             </x-slot:actions>
 
             <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
-                <table class="w-full min-w-[720px] text-left text-sm">
+                <table class="w-full min-w-[780px] text-left text-sm">
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="px-4 py-3">Nama Paket</th>
                             <th class="px-4 py-3">Transmisi</th>
+                            <th class="px-4 py-3">Best Seller</th>
                             <th class="px-4 py-3">Kuota Pertemuan</th>
                             <th class="px-4 py-3">Harga</th>
                             <th class="px-4 py-3">Dibuat Pada</th>
@@ -61,6 +68,7 @@
                                     'training_quota' => $packet->training_quota,
                                     'price' => $packet->price,
                                     'car_type' => $packet->car_type->value,
+                                    'best_seller' => (bool) $packet->best_seller,
                                 ];
                             @endphp
                             <tr class="hover:bg-brand-50/40">
@@ -69,6 +77,15 @@
                                     <span class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ $typeStyle }}">
                                         {{ $packet->car_type->label() }}
                                     </span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    @if ($packet->best_seller)
+                                        <span class="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-brand-100 px-2.5 py-0.5 text-xs font-semibold text-slate-900">
+                                            Best Seller
+                                        </span>
+                                    @else
+                                        <span class="text-xs text-slate-400">Tidak</span>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 tabular-nums text-slate-700">{{ $packet->training_quota }} Jam</td>
                                 <td class="whitespace-nowrap px-4 py-3 font-semibold tabular-nums text-slate-900">{{ $formatRupiah($packet->price) }}</td>
@@ -100,7 +117,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-10 text-center text-sm text-slate-500">
+                                <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">
                                     Tidak ada data paket yang ditemukan.
                                 </td>
                             </tr>
@@ -118,19 +135,19 @@
 
                 <div>
                     <label for="create_packet_name" class="mb-1.5 block text-sm font-medium text-slate-700">Nama Paket</label>
-                    <input id="create_packet_name" name="name" type="text" value="{{ old('name') }}" placeholder="Contoh: Paket Reguler 10 Jam Manual" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                    <input id="create_packet_name" name="name" type="text" value="{{ $isCreateOld ? old('name') : '' }}" placeholder="Contoh: Paket Reguler 10 Jam Manual" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="create_packet_quota" class="mb-1.5 block text-sm font-medium text-slate-700">Kuota Pertemuan (Jam)</label>
-                        <input id="create_packet_quota" name="training_quota" type="number" min="1" max="100" value="{{ old('training_quota', 10) }}" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm tabular-nums text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <input id="create_packet_quota" name="training_quota" type="number" min="1" max="100" value="{{ $isCreateOld ? old('training_quota', 10) : 10 }}" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm tabular-nums text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     </div>
                     <div>
                         <label for="create_packet_type" class="mb-1.5 block text-sm font-medium text-slate-700">Transmisi</label>
                         <select id="create_packet_type" name="car_type" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                             @foreach ($carTypes as $type)
-                                <option value="{{ $type->value }}" @selected(old('car_type') === $type->value)>{{ $type->label() }}</option>
+                                <option value="{{ $type->value }}" @selected($isCreateOld && old('car_type') === $type->value)>{{ $type->label() }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -138,7 +155,25 @@
 
                 <div>
                     <label for="create_packet_price" class="mb-1.5 block text-sm font-medium text-slate-700">Harga (Rupiah)</label>
-                    <input id="create_packet_price" name="price" type="number" min="1000" step="1000" value="{{ old('price', 750000) }}" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm tabular-nums text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                    <input id="create_packet_price" name="price" type="number" min="1000" step="1000" value="{{ $isCreateOld ? old('price', 750000) : 750000 }}" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm tabular-nums text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                </div>
+
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3">
+                    <input type="hidden" name="best_seller" value="0">
+                    <label for="create_packet_best_seller" class="flex cursor-pointer items-start gap-2.5">
+                        <input
+                            id="create_packet_best_seller"
+                            name="best_seller"
+                            type="checkbox"
+                            value="1"
+                            @checked($isCreateOld && (bool) old('best_seller'))
+                            class="mt-0.5 h-4 w-4 rounded border-slate-300 text-amber-500 focus:ring-brand-400"
+                        >
+                        <span>
+                            <span class="block text-sm font-medium text-slate-900">Tandai sebagai Best Seller</span>
+                            <span class="block text-xs text-slate-500">Ditampilkan sebagai <code>best_seller: true</code> pada API publik data paket.</span>
+                        </span>
+                    </label>
                 </div>
 
                 <div class="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
@@ -179,6 +214,24 @@
                 <div>
                     <label for="edit_packet_price" class="mb-1.5 block text-sm font-medium text-slate-700">Harga (Rupiah)</label>
                     <input id="edit_packet_price" name="price" type="number" min="1000" step="1000" x-model="editForm.price" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm tabular-nums text-slate-900">
+                </div>
+
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3">
+                    <input type="hidden" name="best_seller" value="0">
+                    <label for="edit_packet_best_seller" class="flex cursor-pointer items-start gap-2.5">
+                        <input
+                            id="edit_packet_best_seller"
+                            name="best_seller"
+                            type="checkbox"
+                            value="1"
+                            x-model="editForm.best_seller"
+                            class="mt-0.5 h-4 w-4 rounded border-slate-300 text-amber-500 focus:ring-brand-400"
+                        >
+                        <span>
+                            <span class="block text-sm font-medium text-slate-900">Tandai sebagai Best Seller</span>
+                            <span class="block text-xs text-slate-500">Ditampilkan sebagai <code>best_seller: true</code> pada API publik data paket.</span>
+                        </span>
+                    </label>
                 </div>
 
                 <div class="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">

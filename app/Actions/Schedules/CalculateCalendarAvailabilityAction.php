@@ -2,6 +2,7 @@
 
 namespace App\Actions\Schedules;
 
+use App\Enums\Branch;
 use App\Enums\CarType;
 use App\Enums\ScheduleStatus;
 use App\Enums\UserRole;
@@ -13,7 +14,10 @@ use Carbon\CarbonInterface;
 class CalculateCalendarAvailabilityAction
 {
     /**
-     * Compute global slot capacity and daily "Jadwal Habis" indicators across the given dates.
+     * Compute slot capacity and daily "Jadwal Habis" indicators across the given dates.
+     *
+     * When a branch is specified, instructor capacity is scoped to instructors willing to teach at that branch,
+     * while conflicts are still checked globally across all branches.
      *
      * @param  list<CarbonInterface>  $dates
      * @return array{
@@ -33,11 +37,16 @@ class CalculateCalendarAvailabilityAction
      *     }>
      * }
      */
-    public function execute(array $dates): array
+    public function execute(array $dates, ?Branch $branch = null): array
     {
-        $totalInstructors = User::query()
+        $eligibleInstructorIds = User::query()
             ->where('role', UserRole::Instructor)
-            ->count();
+            ->when($branch !== null, static fn ($query) => $query->availableAtBranch($branch))
+            ->pluck('id')
+            ->all();
+
+        $eligibleInstructorLookup = array_flip($eligibleInstructorIds);
+        $totalInstructors = count($eligibleInstructorIds);
 
         $totalMaticCars = Car::query()
             ->where('car_type', CarType::Matic)
@@ -81,7 +90,9 @@ class CalculateCalendarAvailabilityAction
                 $usedManualCars = [];
 
                 foreach ($slotSchedules as $schedule) {
-                    $usedInstructors[$schedule->instructor_id] = true;
+                    if ($branch === null || isset($eligibleInstructorLookup[$schedule->instructor_id])) {
+                        $usedInstructors[$schedule->instructor_id] = true;
+                    }
 
                     if ($schedule->car?->car_type === CarType::Matic) {
                         $usedMaticCars[$schedule->car_id] = true;

@@ -25,6 +25,7 @@ class PacketFactory extends Factory
             'training_quota' => $quota,
             'price' => $quota * 80000,
             'car_type' => fake()->randomElement(CarType::cases()),
+            'best_seller' => false,
         ];
     }
 
@@ -45,6 +46,16 @@ class PacketFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'car_type' => CarType::Manual,
+        ]);
+    }
+
+    /**
+     * Mark the packet as best seller.
+     */
+    public function bestSeller(bool $bestSeller = true): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'best_seller' => $bestSeller,
         ]);
     }
 }

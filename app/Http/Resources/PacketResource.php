@@ -22,6 +22,7 @@ class PacketResource extends JsonResource
             'training_quota' => $this->training_quota,
             'price' => $this->price,
             'car_type' => $this->car_type->value,
+            'best_seller' => (bool) $this->best_seller,
         ];
     }
 }

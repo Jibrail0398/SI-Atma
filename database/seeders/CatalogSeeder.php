@@ -19,7 +19,8 @@ class CatalogSeeder extends Seeder
          *     name: string,
          *     training_quota: int,
          *     price: int,
-         *     car_type: CarType
+         *     car_type: CarType,
+         *     best_seller: bool
          * }> $packets
          */
         $packets = [
@@ -28,36 +29,42 @@ class CatalogSeeder extends Seeder
                 'training_quota' => 5,
                 'price' => 450000,
                 'car_type' => CarType::Manual,
+                'best_seller' => false,
             ],
             [
                 'name' => 'Paket Reguler 10 Jam Manual',
                 'training_quota' => 10,
                 'price' => 750000,
                 'car_type' => CarType::Manual,
+                'best_seller' => true,
             ],
             [
                 'name' => 'Paket Mahir 12 Jam Manual',
                 'training_quota' => 12,
                 'price' => 900000,
                 'car_type' => CarType::Manual,
+                'best_seller' => false,
             ],
             [
                 'name' => 'Paket Dasar 5 Jam Matic',
                 'training_quota' => 5,
                 'price' => 550000,
                 'car_type' => CarType::Matic,
+                'best_seller' => false,
             ],
             [
                 'name' => 'Paket Reguler 10 Jam Matic',
                 'training_quota' => 10,
                 'price' => 850000,
                 'car_type' => CarType::Matic,
+                'best_seller' => true,
             ],
             [
                 'name' => 'Paket Mahir 12 Jam Matic',
                 'training_quota' => 12,
                 'price' => 1050000,
                 'car_type' => CarType::Matic,
+                'best_seller' => false,
             ],
         ];
 

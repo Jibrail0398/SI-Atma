@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'training_quota', 'price', 'car_type'])]
+#[Fillable(['name', 'training_quota', 'price', 'car_type', 'best_seller'])]
 class Packet extends Model
 {
     /** @use HasFactory<PacketFactory> */
@@ -42,6 +42,7 @@ class Packet extends Model
             'training_quota' => 'integer',
             'price' => 'integer',
             'car_type' => CarType::class,
+            'best_seller' => 'boolean',
         ];
     }
 

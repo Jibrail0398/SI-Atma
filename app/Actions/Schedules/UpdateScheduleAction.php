@@ -45,6 +45,16 @@ class UpdateScheduleAction
                 throw new DomainActionException('Instruktur yang dipilih tidak valid atau sudah tidak aktif.');
             }
 
+            if ($newStatus !== ScheduleStatus::Cancelled && ! $instructor->isAvailableAtBranch($branch)) {
+                throw new DomainActionException(
+                    sprintf(
+                        'Instruktur %s tidak bersedia mengajar di cabang %s.',
+                        $instructor->name,
+                        $branch->label()
+                    )
+                );
+            }
+
             if ($car->car_type !== $student->packet->car_type) {
                 throw new DomainActionException(
                     sprintf(

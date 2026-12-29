@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Branch;
 use App\Enums\UserBranch;
 use App\Enums\UserRole;
 use App\Models\User;
@@ -32,6 +33,7 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'phone' => fake()->numerify('08##########'),
             'branch' => UserBranch::All,
+            'available_branches' => null,
             'address' => fake()->address(),
             'role' => UserRole::Instructor,
             'photo' => null,
@@ -76,6 +78,24 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'branch' => $branch,
+        ]);
+    }
+
+    /**
+     * Set the specific branches where an instructor is willing to teach.
+     *
+     * @param  list<Branch>  $branches
+     */
+    public function forTeachingBranches(array $branches): static
+    {
+        $values = array_values(array_unique(array_map(
+            static fn (Branch $branch): string => $branch->value,
+            $branches
+        )));
+
+        return $this->state(fn (array $attributes): array => [
+            'branch' => count($values) === 1 ? UserBranch::from($values[0]) : UserBranch::All,
+            'available_branches' => $values,
         ]);
     }
 }

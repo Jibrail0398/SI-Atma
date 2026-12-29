@@ -430,7 +430,10 @@ class OperationalDataSeeder extends Seeder
                         $selectedInstructor = null;
                         for ($instructorOffset = 0; $instructorOffset < $instructorCount; $instructorOffset++) {
                             $candidateInstructor = $instructors[($studentIndex * 2 + $scheduleIndex + $instructorOffset) % $instructorCount];
-                            if (! isset($usedInstructorSlots[$slotKey.'|'.$candidateInstructor->id])) {
+                            if (
+                                $candidateInstructor->isAvailableAtBranch($student->branch)
+                                && ! isset($usedInstructorSlots[$slotKey.'|'.$candidateInstructor->id])
+                            ) {
                                 $selectedInstructor = $candidateInstructor;
                                 break;
                             }

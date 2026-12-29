@@ -40,9 +40,13 @@ class PacketController extends Controller
             'training_quota' => ['required', 'integer', 'min:1', 'max:100'],
             'price' => ['required', 'integer', 'min:1000'],
             'car_type' => ['required', Rule::in(CarType::values())],
+            'best_seller' => ['nullable', 'boolean'],
         ]);
 
-        Packet::query()->create($validated);
+        Packet::query()->create([
+            ...$validated,
+            'best_seller' => $request->boolean('best_seller'),
+        ]);
 
         return redirect()
             ->route('admin.packets.index')
@@ -56,9 +60,13 @@ class PacketController extends Controller
             'training_quota' => ['required', 'integer', 'min:1', 'max:100'],
             'price' => ['required', 'integer', 'min:1000'],
             'car_type' => ['required', Rule::in(CarType::values())],
+            'best_seller' => ['nullable', 'boolean'],
         ]);
 
-        $packet->update($validated);
+        $packet->update([
+            ...$validated,
+            'best_seller' => $request->boolean('best_seller'),
+        ]);
 
         return redirect()
             ->route('admin.packets.index')

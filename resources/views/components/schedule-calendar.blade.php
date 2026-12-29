@@ -136,7 +136,7 @@
                 Jadwal Habis
             </span>
             <span class="ms-auto hidden text-slate-500 tabular-nums md:inline">
-                Armada Global: {{ $availability['total_instructors'] }} Instruktur · {{ $availability['total_matic_cars'] }} Matic · {{ $availability['total_manual_cars'] }} Manual
+                {{ $selectedBranch ? 'Kapasitas '.$selectedBranch->label() : 'Armada Global' }}: {{ $availability['total_instructors'] }} Instruktur · {{ $availability['total_matic_cars'] }} Matic · {{ $availability['total_manual_cars'] }} Manual
             </span>
         </div>
     </div>

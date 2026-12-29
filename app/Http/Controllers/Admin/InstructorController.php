@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\Branch;
 use App\Enums\ScheduleStatus;
 use App\Enums\UserBranch;
 use App\Enums\UserRole;
@@ -35,7 +36,7 @@ class InstructorController extends Controller
 
         return view('admin.instructors.index', [
             'instructors' => $instructors,
-            'branches' => UserBranch::cases(),
+            'branches' => Branch::cases(),
         ]);
     }
 
@@ -46,12 +47,17 @@ class InstructorController extends Controller
             'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'username')],
             'password' => ['required', 'string', 'min:6'],
             'phone' => ['nullable', 'string', 'max:25'],
-            'branch' => ['required', Rule::in(UserBranch::values())],
+            'available_branches' => ['required', 'array', 'min:1'],
+            'available_branches.*' => ['required', 'string', Rule::in(Branch::values())],
             'address' => ['required', 'string'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'username.unique' => 'Username sudah terdaftar sebelumnya.',
+            'available_branches.required' => 'Pilih minimal satu cabang kesediaan mengajar.',
+            'available_branches.min' => 'Pilih minimal satu cabang kesediaan mengajar.',
         ]);
+
+        $availableBranches = $this->normalizeAvailableBranches($validated['available_branches']);
 
         $photoPath = $request->hasFile('photo')
             ? $request->file('photo')->store('avatars', 'public')
@@ -62,7 +68,8 @@ class InstructorController extends Controller
             'username' => $validated['username'],
             'password' => $validated['password'],
             'phone' => $validated['phone'] ?? null,
-            'branch' => $validated['branch'],
+            'branch' => $this->resolveLegacyBranch($availableBranches),
+            'available_branches' => $availableBranches,
             'address' => $validated['address'],
             'role' => UserRole::Instructor,
             'photo' => $photoPath,
@@ -84,18 +91,24 @@ class InstructorController extends Controller
             'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'username')->ignore($instructor->id)],
             'password' => ['nullable', 'string', 'min:6'],
             'phone' => ['nullable', 'string', 'max:25'],
-            'branch' => ['required', Rule::in(UserBranch::values())],
+            'available_branches' => ['required', 'array', 'min:1'],
+            'available_branches.*' => ['required', 'string', Rule::in(Branch::values())],
             'address' => ['required', 'string'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'username.unique' => 'Username sudah terdaftar sebelumnya.',
+            'available_branches.required' => 'Pilih minimal satu cabang kesediaan mengajar.',
+            'available_branches.min' => 'Pilih minimal satu cabang kesediaan mengajar.',
         ]);
+
+        $availableBranches = $this->normalizeAvailableBranches($validated['available_branches']);
 
         $payload = [
             'name' => $validated['name'],
             'username' => $validated['username'],
             'phone' => $validated['phone'] ?? null,
-            'branch' => $validated['branch'],
+            'branch' => $this->resolveLegacyBranch($availableBranches),
+            'available_branches' => $availableBranches,
             'address' => $validated['address'],
         ];
 
@@ -137,5 +150,38 @@ class InstructorController extends Controller
         return redirect()
             ->route('admin.instructors.index')
             ->with('toast_success', 'Data instruktur berhasil dihapus.');
+    }
+
+    /**
+     * Normalize selected branches to canonical Branch enum order without duplicates.
+     *
+     * @param  array<int, string>  $selectedBranches
+     * @return list<string>
+     */
+    private function normalizeAvailableBranches(array $selectedBranches): array
+    {
+        $normalized = [];
+
+        foreach (Branch::cases() as $branch) {
+            if (in_array($branch->value, $selectedBranches, true)) {
+                $normalized[] = $branch->value;
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Derive a backwards-compatible single/all UserBranch enum from selected branches.
+     *
+     * @param  list<string>  $availableBranches
+     */
+    private function resolveLegacyBranch(array $availableBranches): UserBranch
+    {
+        if (count($availableBranches) === 1) {
+            return UserBranch::from($availableBranches[0]);
+        }
+
+        return UserBranch::All;
     }
 }

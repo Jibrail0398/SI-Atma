@@ -17,6 +17,7 @@ use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,11 +38,10 @@ class ScheduleController extends Controller
             $dates[] = $weekStart->copy()->addDays($i);
         }
 
-        $availability = $calculateAvailability->execute($dates);
+        $availability = $calculateAvailability->execute($dates, $selectedBranch);
 
-        $schedules = Schedule::query()
+        $weekSchedules = Schedule::query()
             ->with(['student.packet', 'instructor', 'car'])
-            ->where('branch', $selectedBranch->value)
             ->whereDate('session_date', '>=', $dates[0]->toDateString())
             ->whereDate('session_date', '<=', $dates[6]->toDateString())
             ->orderBy('session_date')
@@ -49,8 +49,24 @@ class ScheduleController extends Controller
             ->get();
 
         $schedulesByDateAndSlot = [];
-        foreach ($schedules as $schedule) {
-            $schedulesByDateAndSlot[$schedule->session_date->toDateString()][$schedule->time_slot][] = $schedule;
+        $occupiedSlots = [];
+
+        foreach ($weekSchedules as $schedule) {
+            $dateStr = $schedule->session_date->toDateString();
+
+            if ($schedule->branch === $selectedBranch) {
+                $schedulesByDateAndSlot[$dateStr][$schedule->time_slot][] = $schedule;
+            }
+
+            if (in_array($schedule->status, [ScheduleStatus::OnGoing, ScheduleStatus::Complete], true)) {
+                $slotKey = $dateStr.'|'.$schedule->time_slot;
+                $occupiedSlots[$slotKey][] = [
+                    'id' => $schedule->id,
+                    'instructor_id' => $schedule->instructor_id,
+                    'car_id' => $schedule->car_id,
+                    'student_id' => $schedule->student_id,
+                ];
+            }
         }
 
         $activeStudents = Student::query()
@@ -72,6 +88,41 @@ class ScheduleController extends Controller
             ->orderBy('brand')
             ->get();
 
+        $activeStudentsData = $activeStudents->map(static function (Student $student): array {
+            $freeQuota = max(0, $student->remaining_quota - (int) $student->ongoing_schedules_count);
+
+            return [
+                'id' => $student->id,
+                'label' => sprintf(
+                    '%s · %s · Kuota Bebas: %d/%d (%s)',
+                    $student->name,
+                    $student->packet?->car_type?->label() ?? '-',
+                    $freeQuota,
+                    $student->remaining_quota,
+                    $student->branch->label()
+                ),
+            ];
+        })->values()->all();
+
+        $instructorsData = $instructors->map(static fn (User $instructor): array => [
+            'id' => $instructor->id,
+            'name' => $instructor->name,
+            'available_branches' => $instructor->teachingBranchValues(),
+        ])->values()->all();
+
+        $carsData = $cars->map(static fn (Car $car): array => [
+            'id' => $car->id,
+            'brand' => $car->brand,
+            'license_plate' => $car->license_plate,
+            'car_type' => $car->car_type->value,
+            'car_type_label' => $car->car_type->label(),
+        ])->values()->all();
+
+        $loadedDates = array_map(
+            static fn (Carbon $date): string => $date->toDateString(),
+            $dates
+        );
+
         return view('admin.schedules.index', [
             'selectedBranch' => $selectedBranch,
             'branches' => Branch::cases(),
@@ -84,7 +135,74 @@ class ScheduleController extends Controller
             'activeStudents' => $activeStudents,
             'instructors' => $instructors,
             'cars' => $cars,
+            'activeStudentsData' => $activeStudentsData,
+            'instructorsData' => $instructorsData,
+            'carsData' => $carsData,
+            'occupiedSlots' => $occupiedSlots,
+            'loadedDates' => $loadedDates,
             'scheduleStatuses' => ScheduleStatus::cases(),
+        ]);
+    }
+
+    public function availability(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'branch' => ['required', Rule::in(Branch::values())],
+            'session_date' => ['required', 'date'],
+            'time_slot' => ['required', Rule::in(Schedule::TIME_SLOTS)],
+            'ignore_schedule_id' => ['nullable', 'integer'],
+        ]);
+
+        $branch = Branch::from($validated['branch']);
+        $sessionDate = Carbon::parse($validated['session_date'])->toDateString();
+        $timeSlot = $validated['time_slot'];
+        $ignoreScheduleId = isset($validated['ignore_schedule_id']) ? (int) $validated['ignore_schedule_id'] : null;
+
+        $activeSchedules = Schedule::query()
+            ->select(['id', 'instructor_id', 'car_id', 'student_id'])
+            ->whereDate('session_date', $sessionDate)
+            ->where('time_slot', $timeSlot)
+            ->whereIn('status', [ScheduleStatus::OnGoing, ScheduleStatus::Complete])
+            ->get();
+
+        $occupied = $activeSchedules->map(static fn (Schedule $schedule): array => [
+            'id' => $schedule->id,
+            'instructor_id' => $schedule->instructor_id,
+            'car_id' => $schedule->car_id,
+            'student_id' => $schedule->student_id,
+        ])->values()->all();
+
+        $blockingSchedules = $ignoreScheduleId !== null
+            ? $activeSchedules->where('id', '!=', $ignoreScheduleId)
+            : $activeSchedules;
+
+        $bookedInstructorIds = $blockingSchedules->pluck('instructor_id')->unique()->values()->all();
+        $bookedCarIds = $blockingSchedules->pluck('car_id')->unique()->values()->all();
+        $bookedStudentIds = $blockingSchedules->pluck('student_id')->unique()->values()->all();
+
+        $availableInstructorIds = User::query()
+            ->where('role', UserRole::Instructor)
+            ->availableAtBranch($branch)
+            ->when($bookedInstructorIds !== [], static fn ($query) => $query->whereNotIn('id', $bookedInstructorIds))
+            ->orderBy('name')
+            ->pluck('id')
+            ->all();
+
+        $availableCarIds = Car::query()
+            ->when($bookedCarIds !== [], static fn ($query) => $query->whereNotIn('id', $bookedCarIds))
+            ->orderBy('car_type')
+            ->orderBy('brand')
+            ->pluck('id')
+            ->all();
+
+        return response()->json([
+            'slot_key' => $sessionDate.'|'.$timeSlot,
+            'occupied' => $occupied,
+            'booked_instructor_ids' => $bookedInstructorIds,
+            'booked_car_ids' => $bookedCarIds,
+            'booked_student_ids' => $bookedStudentIds,
+            'available_instructor_ids' => $availableInstructorIds,
+            'available_car_ids' => $availableCarIds,
         ]);
     }
 

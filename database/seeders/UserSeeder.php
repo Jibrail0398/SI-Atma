@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Branch;
 use App\Enums\UserBranch;
 use App\Enums\UserRole;
 use App\Models\User;
@@ -15,7 +16,7 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        $hashedPassword = Hash::make('password');
+        $hashedPassword = Hash::make(config('app.default_password'));
 
         /**
          * @var list<array{
@@ -23,6 +24,7 @@ class UserSeeder extends Seeder
          *     username: string,
          *     phone: string,
          *     branch: UserBranch,
+         *     available_branches: list<string>|null,
          *     address: string,
          *     role: UserRole
          * }> $users
@@ -33,6 +35,7 @@ class UserSeeder extends Seeder
                 'username' => 'superadmin',
                 'phone' => '081210000001',
                 'branch' => UserBranch::All,
+                'available_branches' => null,
                 'address' => 'Jl. Tuparev No. 10, Karawang Barat, Karawang',
                 'role' => UserRole::Superadmin,
             ],
@@ -41,6 +44,7 @@ class UserSeeder extends Seeder
                 'username' => 'admin',
                 'phone' => '081210000002',
                 'branch' => UserBranch::All,
+                'available_branches' => null,
                 'address' => 'Jl. Ahmad Yani No. 24, Karawang Barat, Karawang',
                 'role' => UserRole::Admin,
             ],
@@ -49,6 +53,7 @@ class UserSeeder extends Seeder
                 'username' => 'instructor',
                 'phone' => '081210000003',
                 'branch' => UserBranch::All,
+                'available_branches' => Branch::values(),
                 'address' => 'Jl. Surotokunto No. 45, Adiarsa Timur, Karawang',
                 'role' => UserRole::Instructor,
             ],
@@ -57,6 +62,7 @@ class UserSeeder extends Seeder
                 'username' => 'instruktur_hendra',
                 'phone' => '081210000004',
                 'branch' => UserBranch::Wirasaba,
+                'available_branches' => [Branch::Wirasaba->value, Branch::Margasari->value],
                 'address' => 'Jl. Surotokunto Km. 3, Wirasaba, Karawang Timur',
                 'role' => UserRole::Instructor,
             ],
@@ -65,6 +71,7 @@ class UserSeeder extends Seeder
                 'username' => 'instruktur_dedi',
                 'phone' => '081210000005',
                 'branch' => UserBranch::Wirasaba,
+                'available_branches' => [Branch::Wirasaba->value],
                 'address' => 'Perum Johar Permai Blok B2, Karawang Timur',
                 'role' => UserRole::Instructor,
             ],
@@ -73,6 +80,7 @@ class UserSeeder extends Seeder
                 'username' => 'instruktur_agus',
                 'phone' => '081210000006',
                 'branch' => UserBranch::Margasari,
+                'available_branches' => [Branch::Margasari->value, Branch::GaluhMas->value],
                 'address' => 'Jl. Raya Kosambi-Klari No. 18, Margasari, Karawang Timur',
                 'role' => UserRole::Instructor,
             ],
@@ -81,6 +89,7 @@ class UserSeeder extends Seeder
                 'username' => 'instruktur_rizky',
                 'phone' => '081210000007',
                 'branch' => UserBranch::Margasari,
+                'available_branches' => [Branch::Margasari->value],
                 'address' => 'Perum Citra Kebun Mas Blok D4, Margasari, Karawang',
                 'role' => UserRole::Instructor,
             ],
@@ -89,6 +98,7 @@ class UserSeeder extends Seeder
                 'username' => 'instruktur_taufik',
                 'phone' => '081210000008',
                 'branch' => UserBranch::GaluhMas,
+                'available_branches' => [Branch::Wirasaba->value, Branch::GaluhMas->value],
                 'address' => 'Perum Galuh Mas Cluster Sukaharja, Telukjambe Timur, Karawang',
                 'role' => UserRole::Instructor,
             ],

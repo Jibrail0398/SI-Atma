@@ -3,18 +3,21 @@
 namespace App\Models;
 
 use App\Concerns\LogsActivity;
+use App\Enums\Branch;
 use App\Enums\UserBranch;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'username', 'password', 'phone', 'branch', 'address', 'role', 'photo'])]
+#[Fillable(['name', 'username', 'password', 'phone', 'branch', 'available_branches', 'address', 'role', 'photo'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -44,9 +47,77 @@ class User extends Authenticatable
     {
         return [
             'branch' => UserBranch::class,
+            'available_branches' => 'array',
             'role' => UserRole::class,
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Resolve the ordered list of branches where this instructor is available to teach.
+     *
+     * @return list<Branch>
+     */
+    public function teachingBranches(): array
+    {
+        $configured = $this->available_branches;
+
+        if (is_array($configured) && $configured !== []) {
+            $resolved = [];
+            foreach (Branch::cases() as $branch) {
+                if (in_array($branch->value, $configured, true)) {
+                    $resolved[] = $branch;
+                }
+            }
+
+            if ($resolved !== []) {
+                return $resolved;
+            }
+        }
+
+        if ($this->branch === null || $this->branch === UserBranch::All) {
+            return Branch::cases();
+        }
+
+        return [Branch::from($this->branch->value)];
+    }
+
+    /**
+     * Resolve the string values of branches where this instructor is available to teach.
+     *
+     * @return list<string>
+     */
+    public function teachingBranchValues(): array
+    {
+        return array_map(
+            static fn (Branch $branch): string => $branch->value,
+            $this->teachingBranches()
+        );
+    }
+
+    /**
+     * Determine whether this instructor is willing to teach at the given branch.
+     */
+    public function isAvailableAtBranch(Branch $branch): bool
+    {
+        return in_array($branch, $this->teachingBranches(), true);
+    }
+
+    /**
+     * Filter instructors who are available to teach at the given branch.
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function availableAtBranch(Builder $query, Branch $branch): void
+    {
+        $query->where(static function (Builder $subQuery) use ($branch): void {
+            $subQuery->whereJsonContains('available_branches', $branch->value)
+                ->orWhere(static function (Builder $legacyQuery) use ($branch): void {
+                    $legacyQuery->whereNull('available_branches')
+                        ->whereIn('branch', [UserBranch::All->value, $branch->value]);
+                });
+        });
     }
 
     /**

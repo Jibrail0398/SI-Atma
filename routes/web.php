@@ -46,6 +46,7 @@ Route::prefix('admin')
         Route::delete('/students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
 
         Route::get('/schedules', [AdminScheduleController::class, 'index'])->name('schedules.index');
+        Route::get('/schedules/availability', [AdminScheduleController::class, 'availability'])->name('schedules.availability');
         Route::post('/schedules', [AdminScheduleController::class, 'store'])->name('schedules.store');
         Route::put('/schedules/{schedule}', [AdminScheduleController::class, 'update'])->name('schedules.update');
         Route::delete('/schedules/{schedule}', [AdminScheduleController::class, 'destroy'])->name('schedules.destroy');
