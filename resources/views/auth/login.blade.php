@@ -111,7 +111,7 @@
                                 required
                                 autofocus
                                 autocomplete="username"
-                                placeholder="Contoh: admin"
+                                placeholder="Masukkan Username"
                                 class="block h-11 w-full rounded-lg border {{ $errors->has('username') ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-300' : 'border-slate-300 focus:border-brand-500 focus:ring-brand-400' }} bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2"
                             >
                             @error('username')
