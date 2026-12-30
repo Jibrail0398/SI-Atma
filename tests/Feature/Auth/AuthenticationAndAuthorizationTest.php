@@ -59,3 +59,17 @@ test('role middleware enforces strict separation between admin, instructor, and 
     $this->actingAs($superadmin)->get(route('superadmin.activity-logs.index'))->assertOk();
     $this->actingAs($superadmin)->get(route('admin.dashboard'))->assertForbidden();
 });
+
+test('requests behind an https reverse proxy generate https asset and route urls', function () {
+    $response = $this->withHeaders([
+        'X-Forwarded-Proto' => 'https',
+        'X-Forwarded-Host' => 'si-atma-22e614e6.up.railway.app',
+        'X-Forwarded-Port' => '443',
+    ])->get('http://si-atma-22e614e6.up.railway.app/');
+
+    $response->assertOk()
+        ->assertSee('action="https://si-atma-22e614e6.up.railway.app/login"', false);
+
+    expect(asset('build/assets/app.css'))
+        ->toBe('https://si-atma-22e614e6.up.railway.app/build/assets/app.css');
+});
