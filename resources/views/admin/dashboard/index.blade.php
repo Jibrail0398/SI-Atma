@@ -164,49 +164,7 @@
             </div>
         </section>
 
-        {{-- Utilisasi Instruktur & Armada Mobil --}}
-        <section class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                <h2 class="mb-3 text-base font-semibold text-slate-900">Utilisasi Instruktur (Sesi Selesai)</h2>
-                @if (count($metrics['instructor_utilization']) === 0)
-                    <p class="py-6 text-center text-sm text-slate-500">Belum ada sesi selesai pada periode ini.</p>
-                @else
-                    <div class="divide-y divide-slate-100">
-                        @foreach ($metrics['instructor_utilization'] as $row)
-                            <div class="flex items-center justify-between py-2.5 text-sm">
-                                <div>
-                                    <p class="font-medium text-slate-900">{{ $row['name'] }}</p>
-                                    <p class="text-xs text-slate-500">{{ $row['night_sessions'] }} sesi malam</p>
-                                </div>
-                                <span class="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-900">
-                                    {{ $row['sessions'] }} sesi
-                                </span>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-
-            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                <h2 class="mb-3 text-base font-semibold text-slate-900">Utilisasi Armada Mobil (Sesi Selesai)</h2>
-                @if (count($metrics['car_utilization']) === 0)
-                    <p class="py-6 text-center text-sm text-slate-500">Belum ada sesi selesai pada periode ini.</p>
-                @else
-                    <div class="divide-y divide-slate-100">
-                        @foreach ($metrics['car_utilization'] as $row)
-                            <div class="flex items-center justify-between py-2.5 text-sm">
-                                <div>
-                                    <p class="font-medium text-slate-900">{{ $row['label'] }}</p>
-                                    <p class="text-xs text-slate-500">Transmisi {{ $row['car_type'] }}</p>
-                                </div>
-                                <span class="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-800">
-                                    {{ $row['sessions'] }} sesi
-                                </span>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-        </section>
+        
+        
     </div>
 @endsection

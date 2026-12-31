@@ -41,14 +41,7 @@
                 </select>
             </x-slot:filters>
 
-            <x-slot:actions>
-                <a
-                    href="{{ route('admin.payments.index') }}"
-                    class="inline-flex h-10 items-center justify-center rounded-lg bg-brand-400 px-4 text-sm font-semibold text-slate-900 shadow-xs hover:bg-brand-500"
-                >
-                    Daftar / Tambah Paket →
-                </a>
-            </x-slot:actions>
+           
 
             <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
                 <table class="w-full min-w-[820px] text-left text-sm">
