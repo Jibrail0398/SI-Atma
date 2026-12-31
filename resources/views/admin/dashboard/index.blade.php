@@ -116,7 +116,7 @@
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Sesi Kursus</p>
                 <p class="mt-2 text-2xl font-bold tabular-nums text-slate-900">{{ $schedules['total'] }}</p>
                 <p class="mt-1 text-xs text-slate-500 tabular-nums">
-                    {{ $schedules['complete'] }} selesai ({{ $schedules['night_sessions'] }} malam) · {{ $schedules['on_going'] }} berlangsung
+                    {{ $schedules['complete'] }} selesai ({{ $schedules['night_sessions'] }} malam) · {{ $schedules['not_started'] ?? 0 }} belum mulai · {{ $schedules['on_going'] }} berlangsung
                 </p>
             </article>
         </section>

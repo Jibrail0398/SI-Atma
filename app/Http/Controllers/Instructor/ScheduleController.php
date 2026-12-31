@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Actions\Schedules\CalculateCalendarAvailabilityAction;
+use App\Actions\Schedules\SyncScheduleStatusesAction;
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
 use Carbon\Carbon;
@@ -11,8 +12,13 @@ use Illuminate\View\View;
 
 class ScheduleController extends Controller
 {
-    public function index(Request $request, CalculateCalendarAvailabilityAction $calculateAvailability): View
-    {
+    public function index(
+        Request $request,
+        CalculateCalendarAvailabilityAction $calculateAvailability,
+        SyncScheduleStatusesAction $syncStatuses,
+    ): View {
+        $syncStatuses->execute();
+
         $anchorDate = $this->parseAnchorDate($request->query('date') ? (string) $request->query('date') : null);
         $weekStart = $anchorDate->copy()->startOfWeek(Carbon::MONDAY);
 

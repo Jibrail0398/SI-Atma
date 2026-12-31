@@ -56,7 +56,8 @@ class ExportDashboardXlsxAction
         $writer->addRow(Row::fromValues(['Total Siswa Kedaluwarsa', (int) $metrics['students']['expired']]));
         $writer->addRow(Row::fromValues(['Total Sesi Terjadwal', (int) $metrics['schedules']['total']]));
         $writer->addRow(Row::fromValues(['Sesi Selesai', (int) $metrics['schedules']['complete']]));
-        $writer->addRow(Row::fromValues(['Sesi Berlangsung', (int) $metrics['schedules']['on_going']]));
+        $writer->addRow(Row::fromValues(['Sesi Belum Mulai', (int) ($metrics['schedules']['not_started'] ?? 0)]));
+        $writer->addRow(Row::fromValues(['Sesi Sedang Berlangsung', (int) $metrics['schedules']['on_going']]));
         $writer->addRow(Row::fromValues(['Sesi Dibatalkan', (int) $metrics['schedules']['cancelled']]));
         $writer->addRow(Row::fromValues(['Sesi Malam Selesai (+Rp 5.000)', (int) $metrics['schedules']['night_sessions']]));
 

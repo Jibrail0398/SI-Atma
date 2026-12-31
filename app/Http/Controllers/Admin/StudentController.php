@@ -56,15 +56,15 @@ class StudentController extends Controller
         $newStatus = StudentStatus::from($validated['status']);
 
         if ($newStatus === StudentStatus::Expired && $student->status !== StudentStatus::Expired) {
-            $hasOnGoing = Schedule::query()
+            $hasActiveSchedules = Schedule::query()
                 ->where('student_id', $student->id)
-                ->where('status', ScheduleStatus::OnGoing)
+                ->whereIn('status', ScheduleStatus::activeStatuses())
                 ->exists();
 
-            if ($hasOnGoing) {
+            if ($hasActiveSchedules) {
                 return back()
                     ->withInput()
-                    ->with('toast_error', 'Status tidak dapat diubah ke Kedaluwarsa karena siswa masih memiliki jadwal Berlangsung.');
+                    ->with('toast_error', 'Status tidak dapat diubah ke Kedaluwarsa karena siswa masih memiliki jadwal aktif (Belum Mulai / Sedang Berlangsung).');
             }
         }
 
@@ -89,13 +89,13 @@ class StudentController extends Controller
 
     public function destroy(Student $student): RedirectResponse
     {
-        $hasOnGoing = Schedule::query()
+        $hasActiveSchedules = Schedule::query()
             ->where('student_id', $student->id)
-            ->where('status', ScheduleStatus::OnGoing)
+            ->whereIn('status', ScheduleStatus::activeStatuses())
             ->exists();
 
-        if ($hasOnGoing) {
-            return back()->with('toast_error', 'Siswa tidak dapat dihapus karena masih memiliki jadwal berstatus Berlangsung.');
+        if ($hasActiveSchedules) {
+            return back()->with('toast_error', 'Siswa tidak dapat dihapus karena masih memiliki jadwal aktif (Belum Mulai / Sedang Berlangsung).');
         }
 
         $student->delete();

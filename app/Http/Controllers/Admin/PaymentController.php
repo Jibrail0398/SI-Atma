@@ -52,7 +52,7 @@ class PaymentController extends Controller
         $eligibleStudents = Student::query()
             ->with('packet')
             ->whereIn('status', [StudentStatus::Complete, StudentStatus::Expired])
-            ->whereDoesntHave('schedules', static fn ($query) => $query->where('status', ScheduleStatus::OnGoing))
+            ->whereDoesntHave('schedules', static fn ($query) => $query->whereIn('status', ScheduleStatus::activeStatuses()))
             ->orderBy('name')
             ->get();
 

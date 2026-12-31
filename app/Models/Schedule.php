@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Concerns\LogsActivity;
 use App\Enums\Branch;
 use App\Enums\ScheduleStatus;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Database\Factories\ScheduleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -62,6 +64,62 @@ class Schedule extends Model
     public static function nightFeeForSlot(string $timeSlot): int
     {
         return in_array($timeSlot, self::NIGHT_TIME_SLOTS, true) ? self::NIGHT_FEE_AMOUNT : 0;
+    }
+
+    /**
+     * Parse the start and end Carbon instances for a session date and time slot.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function sessionTimeRange(string $sessionDate, string $timeSlot): array
+    {
+        [$startTime, $endTime] = explode('-', $timeSlot);
+        $timezone = (string) config('app.timezone', 'Asia/Jakarta');
+
+        $start = Carbon::parse("{$sessionDate} {$startTime}", $timezone);
+        $end = Carbon::parse("{$sessionDate} {$endTime}", $timezone);
+
+        return [$start, $end];
+    }
+
+    /**
+     * Resolve the automatic schedule status based on current time relative to the session window.
+     */
+    public static function resolveStatusForTime(
+        string $sessionDate,
+        string $timeSlot,
+        ?CarbonInterface $now = null,
+    ): ScheduleStatus {
+        [$start, $end] = self::sessionTimeRange($sessionDate, $timeSlot);
+        $current = $now !== null
+            ? Carbon::instance($now)->setTimezone($start->getTimezone())
+            : now()->setTimezone($start->getTimezone());
+
+        if ($current->lt($start)) {
+            return ScheduleStatus::NotStarted;
+        }
+
+        if ($current->lt($end)) {
+            return ScheduleStatus::OnGoing;
+        }
+
+        return ScheduleStatus::Complete;
+    }
+
+    /**
+     * Determine whether the session end time has passed at the given moment.
+     */
+    public static function hasEndedAt(
+        string $sessionDate,
+        string $timeSlot,
+        ?CarbonInterface $now = null,
+    ): bool {
+        [, $end] = self::sessionTimeRange($sessionDate, $timeSlot);
+        $current = $now !== null
+            ? Carbon::instance($now)->setTimezone($end->getTimezone())
+            : now()->setTimezone($end->getTimezone());
+
+        return $current->gte($end);
     }
 
     /**

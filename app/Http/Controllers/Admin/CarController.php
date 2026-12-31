@@ -103,13 +103,13 @@ class CarController extends Controller
 
     public function destroy(Car $car): RedirectResponse
     {
-        $hasOnGoing = Schedule::query()
+        $hasActiveSchedules = Schedule::query()
             ->where('car_id', $car->id)
-            ->where('status', ScheduleStatus::OnGoing)
+            ->whereIn('status', ScheduleStatus::activeStatuses())
             ->exists();
 
-        if ($hasOnGoing) {
-            return back()->with('toast_error', 'Mobil tidak dapat dihapus karena masih digunakan pada jadwal berstatus Berlangsung.');
+        if ($hasActiveSchedules) {
+            return back()->with('toast_error', 'Mobil tidak dapat dihapus karena masih digunakan pada jadwal aktif (Belum Mulai / Sedang Berlangsung).');
         }
 
         $car->delete();

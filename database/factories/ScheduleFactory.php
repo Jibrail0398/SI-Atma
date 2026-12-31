@@ -58,6 +58,16 @@ class ScheduleFactory extends Factory
     }
 
     /**
+     * Set the schedule status to not_started.
+     */
+    public function notStarted(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'status' => ScheduleStatus::NotStarted,
+        ]);
+    }
+
+    /**
      * Set the schedule status to on_going.
      */
     public function onGoing(): static

@@ -2,12 +2,14 @@
     use App\Enums\ScheduleStatus;
 
     $cardStyle = match ($schedule->status) {
+        ScheduleStatus::NotStarted => 'border-sky-200 bg-sky-50 text-sky-950',
         ScheduleStatus::OnGoing => 'border-brand-300 bg-brand-50 text-slate-900',
         ScheduleStatus::Complete => 'border-emerald-200 bg-emerald-50 text-emerald-950',
         ScheduleStatus::Cancelled => 'border-slate-200 bg-slate-100 text-slate-500 opacity-75',
     };
 
     $badgeStyle = match ($schedule->status) {
+        ScheduleStatus::NotStarted => 'bg-sky-600 text-white',
         ScheduleStatus::OnGoing => 'bg-brand-400 text-slate-900',
         ScheduleStatus::Complete => 'bg-emerald-600 text-white',
         ScheduleStatus::Cancelled => 'bg-slate-400 text-white',

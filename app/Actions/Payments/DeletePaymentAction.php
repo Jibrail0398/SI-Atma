@@ -34,7 +34,7 @@ class DeletePaymentAction
                 $packet = Packet::query()->withTrashed()->findOrFail($lockedPayment->packet_id);
                 $hasOnGoingSchedules = Schedule::query()
                     ->where('student_id', $student->id)
-                    ->where('status', ScheduleStatus::OnGoing)
+                    ->whereIn('status', ScheduleStatus::activeStatuses())
                     ->exists();
 
                 if ($student->remaining_quota < $packet->training_quota || $hasOnGoingSchedules) {

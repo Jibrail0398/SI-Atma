@@ -52,7 +52,7 @@ class UpdatePaymentAction
 
             $hasOnGoingSchedules = Schedule::query()
                 ->where('student_id', $student->id)
-                ->where('status', ScheduleStatus::OnGoing)
+                ->whereIn('status', ScheduleStatus::activeStatuses())
                 ->exists();
 
             if ($lockedPayment->status === PaymentStatus::Approved && $newStatus === PaymentStatus::Rejected) {

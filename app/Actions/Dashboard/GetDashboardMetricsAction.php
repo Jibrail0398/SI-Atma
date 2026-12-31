@@ -2,6 +2,7 @@
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\Schedules\SyncScheduleStatusesAction;
 use App\Enums\Branch;
 use App\Enums\PaymentStatus;
 use App\Enums\ScheduleStatus;
@@ -14,6 +15,8 @@ use Illuminate\Support\Collection;
 
 class GetDashboardMetricsAction
 {
+    public function __construct(private readonly SyncScheduleStatusesAction $syncScheduleStatuses) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -24,6 +27,8 @@ class GetDashboardMetricsAction
         ?string $month = null,
         ?int $year = null,
     ): array {
+        $this->syncScheduleStatuses->execute();
+
         $normalizedPeriod = in_array($period, ['daily', 'weekly', 'monthly', 'yearly'], true)
             ? $period
             : 'monthly';
@@ -134,6 +139,7 @@ class GetDashboardMetricsAction
             'schedules' => [
                 'total' => $schedules->count(),
                 'complete' => $completedSchedules->count(),
+                'not_started' => $schedules->where('status', ScheduleStatus::NotStarted)->count(),
                 'on_going' => $schedules->where('status', ScheduleStatus::OnGoing)->count(),
                 'cancelled' => $schedules->where('status', ScheduleStatus::Cancelled)->count(),
                 'night_sessions' => $completedSchedules->where('night_fee', '>', 0)->count(),

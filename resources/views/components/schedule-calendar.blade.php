@@ -118,8 +118,12 @@
         {{-- Legenda Status & Biaya Malam --}}
         <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
             <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-sky-600"></span>
+                Belum Mulai
+            </span>
+            <span class="inline-flex items-center gap-1.5">
                 <span class="h-2.5 w-2.5 rounded-full bg-brand-400"></span>
-                Berlangsung
+                Sedang Berlangsung
             </span>
             <span class="inline-flex items-center gap-1.5">
                 <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>

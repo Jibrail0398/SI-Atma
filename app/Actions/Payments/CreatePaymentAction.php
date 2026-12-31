@@ -35,13 +35,13 @@ class CreatePaymentAction
                     throw new DomainActionException('Siswa lama hanya dapat menambah paket apabila status paket sebelumnya sudah Selesai atau Kedaluwarsa.');
                 }
 
-                $hasOnGoingSchedules = Schedule::query()
+                $hasActiveSchedules = Schedule::query()
                     ->where('student_id', $student->id)
-                    ->where('status', ScheduleStatus::OnGoing)
+                    ->whereIn('status', ScheduleStatus::activeStatuses())
                     ->exists();
 
-                if ($hasOnGoingSchedules) {
-                    throw new DomainActionException('Siswa masih memiliki jadwal berstatus Berlangsung. Selesaikan atau batalkan jadwal tersebut sebelum menambah paket.');
+                if ($hasActiveSchedules) {
+                    throw new DomainActionException('Siswa masih memiliki jadwal aktif (Belum Mulai / Sedang Berlangsung). Selesaikan atau batalkan jadwal tersebut sebelum menambah paket.');
                 }
 
                 $payment = Payment::query()->create([
