@@ -7,6 +7,7 @@ use App\Enums\CarType;
 use App\Enums\ScheduleStatus;
 use App\Enums\UserRole;
 use App\Models\Car;
+use App\Models\InstructorHoliday;
 use App\Models\Schedule;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -67,8 +68,21 @@ class CalculateCalendarAvailabilityAction
                 ->with('car')
                 ->whereDate('session_date', '>=', min($dateStrings))
                 ->whereDate('session_date', '<=', max($dateStrings))
-                ->whereIn('status', [ScheduleStatus::OnGoing, ScheduleStatus::Complete])
+                ->whereIn('status', ScheduleStatus::occupyingStatuses())
                 ->get();
+
+        $holidayInstructorsByDate = [];
+        if ($dateStrings !== [] && $eligibleInstructorIds !== []) {
+            $holidays = InstructorHoliday::query()
+                ->whereIn('instructor_id', $eligibleInstructorIds)
+                ->whereDate('holiday_date', '>=', min($dateStrings))
+                ->whereDate('holiday_date', '<=', max($dateStrings))
+                ->get(['instructor_id', 'holiday_date']);
+
+            foreach ($holidays as $holiday) {
+                $holidayInstructorsByDate[$holiday->holiday_date->toDateString()][$holiday->instructor_id] = true;
+            }
+        }
 
         $grouped = [];
         foreach ($activeSchedules as $schedule) {
@@ -85,7 +99,7 @@ class CalculateCalendarAvailabilityAction
 
             foreach (Schedule::TIME_SLOTS as $timeSlot) {
                 $slotSchedules = $grouped[$dateKey][$timeSlot] ?? [];
-                $usedInstructors = [];
+                $usedInstructors = $holidayInstructorsByDate[$dateKey] ?? [];
                 $usedMaticCars = [];
                 $usedManualCars = [];
 

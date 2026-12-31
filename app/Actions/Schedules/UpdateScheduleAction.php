@@ -13,6 +13,7 @@ use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class UpdateScheduleAction
@@ -55,6 +56,16 @@ class UpdateScheduleAction
                 );
             }
 
+            if ($newStatus !== ScheduleStatus::Cancelled && $instructor->isOnHolidayOn($sessionDate)) {
+                throw new DomainActionException(
+                    sprintf(
+                        'Instruktur %s sedang libur pada tanggal %s.',
+                        $instructor->name,
+                        Carbon::parse($sessionDate)->translatedFormat('d M Y')
+                    )
+                );
+            }
+
             if ($car->car_type !== $student->packet->car_type) {
                 throw new DomainActionException(
                     sprintf(
@@ -63,6 +74,10 @@ class UpdateScheduleAction
                         $student->packet->car_type->label()
                     )
                 );
+            }
+
+            if ($newStatus === ScheduleStatus::Complete && ! Schedule::hasEndedAt($sessionDate, $timeSlot)) {
+                throw new DomainActionException('Status sesi tidak dapat diubah ke Selesai karena jam saat ini belum melewati jam sesi.');
             }
 
             if ($newStatus !== ScheduleStatus::Cancelled) {
@@ -76,7 +91,7 @@ class UpdateScheduleAction
                 );
             }
 
-            // Transition: Complete -> OnGoing or Cancelled (rollback quota +1 unless newer top-up exists)
+            // Transition: Complete -> Non-Complete (rollback quota +1 unless newer top-up exists)
             if ($oldStatus === ScheduleStatus::Complete && $newStatus !== ScheduleStatus::Complete) {
                 $hasNewerTopUp = Payment::query()
                     ->where('student_id', $student->id)
@@ -94,20 +109,20 @@ class UpdateScheduleAction
                 ]);
             }
 
-            // Transition: Cancelled -> OnGoing or Complete (re-validate student status & available quota)
+            // Transition: Cancelled -> Active or Complete (re-validate student status & available quota)
             if ($oldStatus === ScheduleStatus::Cancelled && $newStatus !== ScheduleStatus::Cancelled) {
                 if ($student->status !== StudentStatus::Active) {
                     throw new DomainActionException('Siswa tidak berstatus Aktif sehingga jadwal yang dibatalkan tidak dapat diaktifkan kembali.');
                 }
 
-                $onGoingCount = Schedule::query()
+                $activeCount = Schedule::query()
                     ->where('student_id', $student->id)
-                    ->where('status', ScheduleStatus::OnGoing)
+                    ->whereIn('status', ScheduleStatus::activeStatuses())
                     ->whereKeyNot($lockedSchedule->id)
                     ->lockForUpdate()
                     ->count();
 
-                if (($student->remaining_quota - $onGoingCount) < 1) {
+                if (($student->remaining_quota - $activeCount) < 1) {
                     throw new DomainActionException('Kuota bebas siswa tidak mencukupi untuk mengaktifkan kembali jadwal ini.');
                 }
             }
@@ -125,14 +140,14 @@ class UpdateScheduleAction
             // Transition: Non-Complete -> Complete (deduct quota -1 & auto complete student if 0)
             if ($oldStatus !== ScheduleStatus::Complete && $newStatus === ScheduleStatus::Complete) {
                 $newQuota = max(0, $student->remaining_quota - 1);
-                $remainingOnGoing = Schedule::query()
+                $remainingActive = Schedule::query()
                     ->where('student_id', $student->id)
-                    ->where('status', ScheduleStatus::OnGoing)
+                    ->whereIn('status', ScheduleStatus::activeStatuses())
                     ->count();
 
                 $student->update([
                     'remaining_quota' => $newQuota,
-                    'status' => ($newQuota === 0 && $remainingOnGoing === 0) ? StudentStatus::Complete : $student->status,
+                    'status' => ($newQuota === 0 && $remainingActive === 0) ? StudentStatus::Complete : $student->status,
                 ]);
             }
 

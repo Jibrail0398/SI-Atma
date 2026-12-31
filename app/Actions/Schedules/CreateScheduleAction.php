@@ -11,6 +11,7 @@ use App\Models\Car;
 use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class CreateScheduleAction
@@ -29,7 +30,7 @@ class CreateScheduleAction
 
             $branch = Branch::from((string) $data['branch']);
             $sessionDate = (string) $data['session_date'];
-            $status = ScheduleStatus::from((string) ($data['status'] ?? ScheduleStatus::OnGoing->value));
+            $status = Schedule::resolveStatusForTime($sessionDate, $timeSlot);
 
             $student = Student::query()->with('packet')->lockForUpdate()->findOrFail((int) $data['student_id']);
             $instructor = User::query()->where('role', UserRole::Instructor)->lockForUpdate()->find((int) $data['instructor_id']);
@@ -49,6 +50,16 @@ class CreateScheduleAction
                 );
             }
 
+            if ($instructor->isOnHolidayOn($sessionDate)) {
+                throw new DomainActionException(
+                    sprintf(
+                        'Instruktur %s sedang libur pada tanggal %s.',
+                        $instructor->name,
+                        Carbon::parse($sessionDate)->translatedFormat('d M Y')
+                    )
+                );
+            }
+
             if ($car->car_type !== $student->packet->car_type) {
                 throw new DomainActionException(
                     sprintf(
@@ -64,14 +75,14 @@ class CreateScheduleAction
                     throw new DomainActionException('Siswa tidak berstatus Aktif sehingga tidak dapat dijadwalkan.');
                 }
 
-                $onGoingCount = Schedule::query()
+                $activeCount = Schedule::query()
                     ->where('student_id', $student->id)
-                    ->where('status', ScheduleStatus::OnGoing)
+                    ->whereIn('status', ScheduleStatus::activeStatuses())
                     ->lockForUpdate()
                     ->count();
 
-                if (($student->remaining_quota - $onGoingCount) < 1) {
-                    throw new DomainActionException('Kuota bebas siswa tidak mencukupi (seluruh sisa kuota sudah terpakai jadwal Berlangsung).');
+                if (($student->remaining_quota - $activeCount) < 1) {
+                    throw new DomainActionException('Kuota bebas siswa tidak mencukupi (seluruh sisa kuota sudah terpakai jadwal aktif).');
                 }
 
                 self::assertNoGlobalConflict($sessionDate, $timeSlot, $instructor->id, $car->id, $student->id);
@@ -90,14 +101,14 @@ class CreateScheduleAction
 
             if ($status === ScheduleStatus::Complete) {
                 $newQuota = max(0, $student->remaining_quota - 1);
-                $remainingOnGoing = Schedule::query()
+                $remainingActive = Schedule::query()
                     ->where('student_id', $student->id)
-                    ->where('status', ScheduleStatus::OnGoing)
+                    ->whereIn('status', ScheduleStatus::activeStatuses())
                     ->count();
 
                 $student->update([
                     'remaining_quota' => $newQuota,
-                    'status' => ($newQuota === 0 && $remainingOnGoing === 0) ? StudentStatus::Complete : $student->status,
+                    'status' => ($newQuota === 0 && $remainingActive === 0) ? StudentStatus::Complete : $student->status,
                 ]);
             }
 
@@ -116,7 +127,7 @@ class CreateScheduleAction
         $baseQuery = Schedule::query()
             ->whereDate('session_date', $sessionDate)
             ->where('time_slot', $timeSlot)
-            ->whereIn('status', [ScheduleStatus::OnGoing, ScheduleStatus::Complete])
+            ->whereIn('status', ScheduleStatus::occupyingStatuses())
             ->when($ignoreScheduleId !== null, static fn ($query) => $query->whereKeyNot($ignoreScheduleId))
             ->lockForUpdate();
 

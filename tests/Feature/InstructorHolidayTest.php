@@ -103,3 +103,77 @@ test('admin can add and delete instructor holidays and rejects duplicates, activ
 
     expect(InstructorHoliday::count())->toBe(0);
 });
+
+test('schedule creation and update reject instructors on holiday and calendar marks slots full when no instructor is available', function () {
+    $this->withoutVite();
+
+    $admin = User::factory()->admin()->create();
+    $asep = User::factory()->instructor()->forTeachingBranches([\App\Enums\Branch::Wirasaba])->create(['name' => 'Asep']);
+    $car = \App\Models\Car::factory()->manual()->create();
+    $packet = \App\Models\Packet::factory()->manual()->create(['training_quota' => 5]);
+    $student = \App\Models\Student::factory()->active()->forBranch(\App\Enums\Branch::Wirasaba)->create([
+        'packet_id' => $packet->id,
+        'remaining_quota' => 5,
+    ]);
+
+    $holidayDate = now()->addDays(3)->toDateString();
+    $workDate = now()->addDays(4)->toDateString();
+
+    InstructorHoliday::factory()->create([
+        'instructor_id' => $asep->id,
+        'holiday_date' => $holidayDate,
+    ]);
+
+    // Creating schedule on Asep's holiday is rejected
+    $this->actingAs($admin)
+        ->post(route('admin.schedules.store'), [
+            'branch' => \App\Enums\Branch::Wirasaba->value,
+            'session_date' => $holidayDate,
+            'time_slot' => '09:00-10:00',
+            'student_id' => $student->id,
+            'instructor_id' => $asep->id,
+            'car_id' => $car->id,
+        ])
+        ->assertSessionHas('toast_error');
+
+    expect(\App\Models\Schedule::count())->toBe(0);
+
+    // Calendar availability marks holidayDate as full (0 free instructors across all 12 slots) and workDate as available
+    $availability = app(\App\Actions\Schedules\CalculateCalendarAvailabilityAction::class)->execute([
+        \Carbon\Carbon::parse($holidayDate),
+        \Carbon\Carbon::parse($workDate),
+    ], \App\Enums\Branch::Wirasaba);
+
+    expect($availability['days'][$holidayDate]['is_full'])->toBeTrue()
+        ->and($availability['days'][$holidayDate]['slots']['09:00-10:00']['free_instructors'])->toBe(0)
+        ->and($availability['days'][$holidayDate]['slots']['09:00-10:00']['is_full'])->toBeTrue()
+        ->and($availability['days'][$workDate]['is_full'])->toBeFalse()
+        ->and($availability['days'][$workDate]['slots']['09:00-10:00']['free_instructors'])->toBe(1);
+
+    // Creating on workDate succeeds, then moving to holidayDate is rejected
+    $this->actingAs($admin)
+        ->post(route('admin.schedules.store'), [
+            'branch' => \App\Enums\Branch::Wirasaba->value,
+            'session_date' => $workDate,
+            'time_slot' => '09:00-10:00',
+            'student_id' => $student->id,
+            'instructor_id' => $asep->id,
+            'car_id' => $car->id,
+        ])
+        ->assertRedirect();
+
+    $schedule = \App\Models\Schedule::firstOrFail();
+
+    $this->actingAs($admin)
+        ->put(route('admin.schedules.update', $schedule), [
+            'branch' => \App\Enums\Branch::Wirasaba->value,
+            'session_date' => $holidayDate,
+            'time_slot' => '09:00-10:00',
+            'instructor_id' => $asep->id,
+            'car_id' => $car->id,
+            'status' => \App\Enums\ScheduleStatus::NotStarted->value,
+        ])
+        ->assertSessionHas('toast_error');
+
+    expect($schedule->fresh()->session_date->toDateString())->toBe($workDate);
+});
