@@ -6,6 +6,9 @@
 
         <title>{{ config('app.name', 'Laravel') }}</title>
 
+        <link rel="icon" type="image/svg+xml" href="{{ asset('storage/logo/AtmaStirLogo.svg') }}">
+        <link rel="shortcut icon" href="{{ asset('storage/logo/AtmaStirLogo.svg') }}">
+
         @fonts
 
         <!-- Styles / Scripts -->
