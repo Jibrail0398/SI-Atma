@@ -135,7 +135,7 @@
 
                 <div>
                     <label for="create_packet_name" class="mb-1.5 block text-sm font-medium text-slate-700">Nama Paket</label>
-                    <input id="create_packet_name" name="name" type="text" value="{{ $isCreateOld ? old('name') : '' }}" placeholder="Contoh: Paket Reguler 10 Jam Manual" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                    <input id="create_packet_name" name="name" type="text" value="{{ $isCreateOld ? old('name') : '' }}" placeholder="Contoh: Paket Manual 10x Pertemuan" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -1,7 +1,7 @@
 @props([
     'id' => 'confirm-delete-modal',
     'title' => 'Konfirmasi Hapus Data',
-    'message' => 'Apakah Anda yakin ingin menghapus data ini? Data akan dipindahkan ke arsip sementara dan tidak lagi tampil di daftar aktif.',
+    'message' => 'Apakah Anda yakin ingin menghapus data ini?',
     'action' => '',
     'itemName' => '',
     'confirmText' => 'Ya, Hapus',

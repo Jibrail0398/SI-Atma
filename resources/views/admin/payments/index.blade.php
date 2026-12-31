@@ -36,7 +36,7 @@
             }
         }"
     >
-        <x-table-controls :paginator="$payments" search-placeholder="Cari UUID, nama siswa, atau paket...">
+        <x-table-controls :paginator="$payments" search-placeholder="Cari nama siswa, atau paket...">
             <x-slot:filters>
                 <select name="branch" onchange="this.form.submit()" aria-label="Filter cabang" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     <option value="">Semua Cabang</option>
