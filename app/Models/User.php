@@ -56,6 +56,67 @@ class User extends Authenticatable
     }
 
     /**
+     * Determine whether this user can access and manage all branches.
+     */
+    public function canAccessAllBranches(): bool
+    {
+        return $this->branch === null || $this->branch === UserBranch::All;
+    }
+
+    /**
+     * Resolve the single branch this user is restricted to, or null when unrestricted.
+     */
+    public function managedBranch(): ?Branch
+    {
+        if ($this->canAccessAllBranches()) {
+            return null;
+        }
+
+        return Branch::from($this->branch->value);
+    }
+
+    /**
+     * Resolve the list of branches this user is allowed to access.
+     *
+     * @return list<Branch>
+     */
+    public function accessibleBranches(): array
+    {
+        $managedBranch = $this->managedBranch();
+
+        return $managedBranch !== null ? [$managedBranch] : Branch::cases();
+    }
+
+    /**
+     * Resolve the string values of branches this user is allowed to access.
+     *
+     * @return list<string>
+     */
+    public function accessibleBranchValues(): array
+    {
+        return array_map(
+            static fn (Branch $branch): string => $branch->value,
+            $this->accessibleBranches()
+        );
+    }
+
+    /**
+     * Determine whether this user is authorized to manage records for the given branch.
+     */
+    public function canManageBranch(Branch $branch): bool
+    {
+        return $this->canAccessAllBranches() || $this->managedBranch() === $branch;
+    }
+
+    /**
+     * Determine whether this user is authorized to manage an admin assigned to the given user branch.
+     */
+    public function canManageUserBranch(UserBranch $branch): bool
+    {
+        return $this->canAccessAllBranches() || $this->branch === $branch;
+    }
+
+    /**
      * Resolve the ordered list of branches where this instructor is available to teach.
      *
      * @return list<Branch>

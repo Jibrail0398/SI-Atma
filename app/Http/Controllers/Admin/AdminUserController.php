@@ -16,10 +16,12 @@ class AdminUserController extends Controller
 {
     public function index(Request $request): View
     {
+        $user = $request->user();
         $search = trim((string) $request->query('search', ''));
 
         $admins = User::query()
             ->where('role', UserRole::Admin)
+            ->when(! $user->canAccessAllBranches(), static fn ($query) => $query->where('branch', $user->branch->value))
             ->when($search !== '', static function ($query) use ($search): void {
                 $query->where(static function ($subQuery) use ($search): void {
                     $subQuery->where('name', 'like', "%{$search}%")
@@ -33,7 +35,7 @@ class AdminUserController extends Controller
 
         return view('admin.admins.index', [
             'admins' => $admins,
-            'branches' => UserBranch::cases(),
+            'branches' => $user->canAccessAllBranches() ? UserBranch::cases() : [$user->branch],
         ]);
     }
 
@@ -51,6 +53,10 @@ class AdminUserController extends Controller
             'username.unique' => 'Username sudah terdaftar sebelumnya.',
             'password.min' => 'Kata sandi minimal 6 karakter.',
         ]);
+
+        if (! $request->user()->canManageUserBranch(UserBranch::from($validated['branch']))) {
+            abort(403, 'Anda tidak memiliki izin untuk menambahkan admin untuk cabang lain.');
+        }
 
         $photoPath = $request->hasFile('photo')
             ? $request->file('photo')->store('avatars', 'public')
@@ -78,6 +84,12 @@ class AdminUserController extends Controller
             abort(404);
         }
 
+        $user = $request->user();
+
+        if (! $user->canManageUserBranch($admin->branch)) {
+            abort(403, 'Anda tidak memiliki izin untuk mengubah admin cabang lain.');
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'username')->ignore($admin->id)],
@@ -89,6 +101,10 @@ class AdminUserController extends Controller
         ], [
             'username.unique' => 'Username sudah terdaftar sebelumnya.',
         ]);
+
+        if (! $user->canManageUserBranch(UserBranch::from($validated['branch']))) {
+            abort(403, 'Anda tidak memiliki izin untuk memindahkan admin ke cabang lain.');
+        }
 
         $payload = [
             'name' => $validated['name'],
@@ -120,6 +136,10 @@ class AdminUserController extends Controller
     {
         if ($admin->role !== UserRole::Admin) {
             abort(404);
+        }
+
+        if (! $request->user()->canManageUserBranch($admin->branch)) {
+            abort(403, 'Anda tidak memiliki izin untuk menghapus admin cabang lain.');
         }
 
         if ($admin->id === $request->user()->id) {

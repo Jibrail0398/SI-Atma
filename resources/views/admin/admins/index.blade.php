@@ -12,7 +12,7 @@
                 name: @js(old('name', '')),
                 username: @js(old('username', '')),
                 phone: @js(old('phone', '')),
-                branch: @js(old('branch', 'Semua')),
+                branch: @js(old('branch', $branches[0]->value ?? 'Semua')),
                 address: @js(old('address', '')),
             },
             openEdit(payload) {
@@ -120,7 +120,7 @@
         </x-table-controls>
 
         {{-- Modal Tambah Admin --}}
-        <x-modal id="create-admin-modal" title="Tambah Akun Admin" subtitle="Akun baru akan mendapatkan akses penuh lintas cabang sebagai Admin." max-width="lg">
+        <x-modal id="create-admin-modal" title="Tambah Akun Admin" subtitle="Hak akses admin baru akan mengikuti penempatan cabang yang dipilih." max-width="lg">
             <form method="POST" action="{{ route('admin.admins.store') }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 <input type="hidden" name="_modal_id" value="create-admin-modal">
@@ -152,7 +152,7 @@
                         <label for="create_admin_branch" class="mb-1.5 block text-sm font-medium text-slate-700">Penempatan Cabang</label>
                         <select id="create_admin_branch" name="branch" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                             @foreach ($branches as $branch)
-                                <option value="{{ $branch->value }}" @selected(old('branch', 'Semua') === $branch->value)>{{ $branch->label() }}</option>
+                                <option value="{{ $branch->value }}" @selected(old('branch', $branches[0]->value ?? 'Semua') === $branch->value)>{{ $branch->label() }}</option>
                             @endforeach
                         </select>
                     </div>

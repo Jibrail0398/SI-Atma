@@ -41,7 +41,9 @@
                     <div>
                         <label for="filter_branch" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">Cabang</label>
                         <select id="filter_branch" name="branch" onchange="this.form.submit()" class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
-                            <option value="Semua" @selected($filters['branch'] === 'Semua')>Semua Cabang</option>
+                            @if ($canAccessAllBranches)
+                                <option value="Semua" @selected($filters['branch'] === 'Semua')>Semua Cabang</option>
+                            @endif
                             @foreach ($branches as $branch)
                                 <option value="{{ $branch->value }}" @selected($filters['branch'] === $branch->value)>{{ $branch->label() }}</option>
                             @endforeach

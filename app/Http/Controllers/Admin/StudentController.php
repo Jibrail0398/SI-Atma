@@ -17,8 +17,12 @@ class StudentController extends Controller
 {
     public function index(Request $request): View
     {
+        $user = $request->user();
+        $managedBranch = $user->managedBranch();
         $search = trim((string) $request->query('search', ''));
-        $branch = (string) $request->query('branch', '');
+        $branch = $managedBranch !== null
+            ? $managedBranch->value
+            : (string) $request->query('branch', '');
         $status = (string) $request->query('status', '');
 
         $students = Student::query()
@@ -38,13 +42,20 @@ class StudentController extends Controller
 
         return view('admin.students.index', [
             'students' => $students,
-            'branches' => Branch::cases(),
+            'branches' => $user->accessibleBranches(),
+            'canAccessAllBranches' => $user->canAccessAllBranches(),
             'statuses' => StudentStatus::cases(),
         ]);
     }
 
     public function update(Request $request, Student $student): RedirectResponse
     {
+        $user = $request->user();
+
+        if (! $user->canManageBranch($student->branch)) {
+            abort(403, 'Anda tidak memiliki izin untuk mengelola siswa dari cabang lain.');
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['required', 'string', 'max:25'],
@@ -52,6 +63,10 @@ class StudentController extends Controller
             'branch' => ['required', Rule::in(Branch::values())],
             'status' => ['required', Rule::in(StudentStatus::values())],
         ]);
+
+        if (! $user->canManageBranch(Branch::from($validated['branch']))) {
+            abort(403, 'Anda tidak memiliki izin untuk memindahkan siswa ke cabang lain.');
+        }
 
         $newStatus = StudentStatus::from($validated['status']);
 
@@ -87,8 +102,12 @@ class StudentController extends Controller
             ->with('toast_success', 'Data siswa berhasil diperbarui.');
     }
 
-    public function destroy(Student $student): RedirectResponse
+    public function destroy(Request $request, Student $student): RedirectResponse
     {
+        if (! $request->user()->canManageBranch($student->branch)) {
+            abort(403, 'Anda tidak memiliki izin untuk menghapus siswa dari cabang lain.');
+        }
+
         $hasActiveSchedules = Schedule::query()
             ->where('student_id', $student->id)
             ->whereIn('status', ScheduleStatus::activeStatuses())

@@ -34,8 +34,11 @@ class ScheduleController extends Controller
     ): View {
         $syncStatuses->execute();
 
+        $user = $request->user();
+        $managedBranch = $user->managedBranch();
+
         $selectedBranchValue = (string) $request->query('branch', Branch::Wirasaba->value);
-        $selectedBranch = Branch::tryFrom($selectedBranchValue) ?? Branch::Wirasaba;
+        $selectedBranch = $managedBranch ?? (Branch::tryFrom($selectedBranchValue) ?? Branch::Wirasaba);
 
         $anchorDate = $this->parseAnchorDate($request->query('date') ? (string) $request->query('date') : null);
         $weekStart = $anchorDate->copy()->startOfWeek(Carbon::MONDAY);
@@ -82,6 +85,7 @@ class ScheduleController extends Controller
                 $query->whereIn('status', ScheduleStatus::activeStatuses());
             }])
             ->where('status', StudentStatus::Active)
+            ->when($managedBranch !== null, static fn ($query) => $query->where('branch', $managedBranch->value))
             ->orderBy('name')
             ->get();
 
@@ -144,7 +148,7 @@ class ScheduleController extends Controller
 
         return view('admin.schedules.index', [
             'selectedBranch' => $selectedBranch,
-            'branches' => Branch::cases(),
+            'branches' => $user->accessibleBranches(),
             'anchorDate' => $anchorDate,
             'dates' => $dates,
             'prevWeekDate' => $weekStart->copy()->subWeek()->toDateString(),
@@ -176,6 +180,11 @@ class ScheduleController extends Controller
         ]);
 
         $branch = Branch::from($validated['branch']);
+
+        if (! $request->user()->canManageBranch($branch)) {
+            abort(403, 'Anda tidak memiliki izin untuk mengakses jadwal cabang lain.');
+        }
+
         $sessionDate = Carbon::parse($validated['session_date'])->toDateString();
         $timeSlot = $validated['time_slot'];
         $ignoreScheduleId = isset($validated['ignore_schedule_id']) ? (int) $validated['ignore_schedule_id'] : null;
@@ -254,6 +263,12 @@ class ScheduleController extends Controller
             'car_id.required' => 'Mobil wajib dipilih.',
         ]);
 
+        $student = Student::query()->find((int) $validated['student_id']);
+
+        if ($student !== null && ! $request->user()->canManageBranch($student->branch)) {
+            abort(403, 'Anda tidak memiliki izin untuk menjadwalkan siswa dari cabang lain.');
+        }
+
         try {
             $schedule = $createSchedule->execute($validated);
         } catch (DomainActionException $exception) {
@@ -272,6 +287,10 @@ class ScheduleController extends Controller
 
     public function update(Request $request, Schedule $schedule, UpdateScheduleAction $updateSchedule): RedirectResponse
     {
+        if (! $request->user()->canManageBranch($schedule->branch)) {
+            abort(403, 'Anda tidak memiliki izin untuk mengubah jadwal cabang lain.');
+        }
+
         $validated = $request->validate([
             'session_date' => ['required', 'date'],
             'time_slot' => ['required', Rule::in(Schedule::TIME_SLOTS)],
@@ -298,8 +317,12 @@ class ScheduleController extends Controller
             ->with('toast_success', 'Jadwal kursus berhasil diperbarui.');
     }
 
-    public function destroy(Schedule $schedule, DeleteScheduleAction $deleteSchedule): RedirectResponse
+    public function destroy(Request $request, Schedule $schedule, DeleteScheduleAction $deleteSchedule): RedirectResponse
     {
+        if (! $request->user()->canManageBranch($schedule->branch)) {
+            abort(403, 'Anda tidak memiliki izin untuk menghapus jadwal cabang lain.');
+        }
+
         $branch = $schedule->branch->value;
         $sessionDate = $schedule->session_date->toDateString();
 

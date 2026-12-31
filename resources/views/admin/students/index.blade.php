@@ -16,7 +16,7 @@
                 name: @js(old('name', '')),
                 phone: @js(old('phone', '')),
                 address: @js(old('address', '')),
-                branch: @js(old('branch', 'Wirasaba')),
+                branch: @js(old('branch', $branches[0]->value ?? 'Wirasaba')),
                 status: @js(old('status', 'active')),
             },
             openEdit(payload) {
@@ -27,12 +27,14 @@
     >
         <x-table-controls :paginator="$students" search-placeholder="Cari nama, telepon, atau alamat siswa...">
             <x-slot:filters>
-                <select name="branch" onchange="this.form.submit()" aria-label="Filter cabang" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
-                    <option value="">Semua Cabang</option>
-                    @foreach ($branches as $branch)
-                        <option value="{{ $branch->value }}" @selected(request('branch') === $branch->value)>{{ $branch->label() }}</option>
-                    @endforeach
-                </select>
+                @if ($canAccessAllBranches)
+                    <select name="branch" onchange="this.form.submit()" aria-label="Filter cabang" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <option value="">Semua Cabang</option>
+                        @foreach ($branches as $branch)
+                            <option value="{{ $branch->value }}" @selected(request('branch') === $branch->value)>{{ $branch->label() }}</option>
+                        @endforeach
+                    </select>
+                @endif
                 <select name="status" onchange="this.form.submit()" aria-label="Filter status" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     <option value="">Semua Status</option>
                     @foreach ($statuses as $status)

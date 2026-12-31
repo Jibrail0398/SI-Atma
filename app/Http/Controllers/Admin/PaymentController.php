@@ -25,8 +25,12 @@ class PaymentController extends Controller
 {
     public function index(Request $request): View
     {
+        $user = $request->user();
+        $managedBranch = $user->managedBranch();
         $search = trim((string) $request->query('search', ''));
-        $branch = (string) $request->query('branch', '');
+        $branch = $managedBranch !== null
+            ? $managedBranch->value
+            : (string) $request->query('branch', '');
         $status = (string) $request->query('status', '');
 
         $payments = Payment::query()
@@ -53,6 +57,7 @@ class PaymentController extends Controller
             ->with('packet')
             ->whereIn('status', [StudentStatus::Complete, StudentStatus::Expired])
             ->whereDoesntHave('schedules', static fn ($query) => $query->whereIn('status', ScheduleStatus::activeStatuses()))
+            ->when($managedBranch !== null, static fn ($query) => $query->where('branch', $managedBranch->value))
             ->orderBy('name')
             ->get();
 
@@ -60,7 +65,8 @@ class PaymentController extends Controller
             'payments' => $payments,
             'packets' => $packets,
             'eligibleStudents' => $eligibleStudents,
-            'branches' => Branch::cases(),
+            'branches' => $user->accessibleBranches(),
+            'canAccessAllBranches' => $user->canAccessAllBranches(),
             'paymentMethods' => PaymentMethod::cases(),
             'paymentStatuses' => PaymentStatus::cases(),
         ]);
@@ -87,6 +93,20 @@ class PaymentController extends Controller
         ], [
             'payment_evidence.required' => 'Bukti pembayaran wajib diunggah untuk metode Transfer.',
         ]);
+
+        $user = $request->user();
+
+        if (! $user->canManageBranch(Branch::from($validated['branch']))) {
+            abort(403, 'Anda tidak memiliki izin untuk mencatat pembayaran bagi cabang lain.');
+        }
+
+        if ($validated['student_mode'] === 'existing' && filled($validated['student_id'] ?? null)) {
+            $existingStudent = Student::query()->find((int) $validated['student_id']);
+
+            if ($existingStudent !== null && ! $user->canManageBranch($existingStudent->branch)) {
+                abort(403, 'Anda tidak memiliki izin untuk mencatat pembayaran bagi siswa cabang lain.');
+            }
+        }
 
         $evidencePath = $request->hasFile('payment_evidence')
             ? $request->file('payment_evidence')->store('payments', 'public')
@@ -115,6 +135,12 @@ class PaymentController extends Controller
 
     public function update(Request $request, Payment $payment, UpdatePaymentAction $updatePayment): RedirectResponse
     {
+        $user = $request->user();
+
+        if (! $user->canManageBranch($payment->branch)) {
+            abort(403, 'Anda tidak memiliki izin untuk mengubah pembayaran cabang lain.');
+        }
+
         $validated = $request->validate([
             'branch' => ['required', Rule::in(Branch::values())],
             'packet_id' => ['required', 'integer', 'exists:packets,id'],
@@ -122,6 +148,10 @@ class PaymentController extends Controller
             'payment_evidence' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'status' => ['required', Rule::in(PaymentStatus::values())],
         ]);
+
+        if (! $user->canManageBranch(Branch::from($validated['branch']))) {
+            abort(403, 'Anda tidak memiliki izin untuk memindahkan pembayaran ke cabang lain.');
+        }
 
         $payload = $validated;
         $newEvidencePath = null;
@@ -156,8 +186,12 @@ class PaymentController extends Controller
             ->with('toast_success', 'Data pembayaran berhasil diperbarui.');
     }
 
-    public function destroy(Payment $payment, DeletePaymentAction $deletePayment): RedirectResponse
+    public function destroy(Request $request, Payment $payment, DeletePaymentAction $deletePayment): RedirectResponse
     {
+        if (! $request->user()->canManageBranch($payment->branch)) {
+            abort(403, 'Anda tidak memiliki izin untuk menghapus pembayaran cabang lain.');
+        }
+
         try {
             $deletePayment->execute($payment);
         } catch (DomainActionException $exception) {

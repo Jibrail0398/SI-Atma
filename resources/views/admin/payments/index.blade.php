@@ -20,7 +20,7 @@
             editForm: {
                 action: @js(old('_edit_action', '')),
                 student_name: @js(old('_student_name', '')),
-                branch: @js(old('branch', 'Wirasaba')),
+                branch: @js(old('branch', $branches[0]->value ?? 'Wirasaba')),
                 packet_id: @js(old('packet_id', '')),
                 payment_method: @js(old('payment_method', 'transfer')),
                 status: @js(old('status', 'approved')),
@@ -38,12 +38,14 @@
     >
         <x-table-controls :paginator="$payments" search-placeholder="Cari nama siswa, atau paket...">
             <x-slot:filters>
-                <select name="branch" onchange="this.form.submit()" aria-label="Filter cabang" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
-                    <option value="">Semua Cabang</option>
-                    @foreach ($branches as $branch)
-                        <option value="{{ $branch->value }}" @selected(request('branch') === $branch->value)>{{ $branch->label() }}</option>
-                    @endforeach
-                </select>
+                @if ($canAccessAllBranches)
+                    <select name="branch" onchange="this.form.submit()" aria-label="Filter cabang" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <option value="">Semua Cabang</option>
+                        @foreach ($branches as $branch)
+                            <option value="{{ $branch->value }}" @selected(request('branch') === $branch->value)>{{ $branch->label() }}</option>
+                        @endforeach
+                    </select>
+                @endif
                 <select name="status" onchange="this.form.submit()" aria-label="Filter status" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     <option value="">Semua Status</option>
                     @foreach ($paymentStatuses as $status)
@@ -228,7 +230,7 @@
                         <label for="create_payment_branch" class="mb-1.5 block text-sm font-medium text-slate-700">Cabang</label>
                         <select id="create_payment_branch" name="branch" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                             @foreach ($branches as $branch)
-                                <option value="{{ $branch->value }}" @selected(old('branch', 'Wirasaba') === $branch->value)>{{ $branch->label() }}</option>
+                                <option value="{{ $branch->value }}" @selected(old('branch', $branches[0]->value ?? 'Wirasaba') === $branch->value)>{{ $branch->label() }}</option>
                             @endforeach
                         </select>
                     </div>
