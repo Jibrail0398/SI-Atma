@@ -5,15 +5,29 @@
 @section('page_subtitle', 'Kelola akun administrator sistem Atma Stir (terpisah dari halaman Instruktur)')
 
 @section('content')
+    @php
+        $isCreateOld = old('_modal_id') === 'create-admin-modal';
+        $isEditOld = old('_modal_id') === 'edit-admin-modal';
+    @endphp
+
     <div
         x-data="{
             editForm: {
-                action: @js(old('_edit_action', '')),
-                name: @js(old('name', '')),
-                username: @js(old('username', '')),
-                phone: @js(old('phone', '')),
-                branch: @js(old('branch', $branches[0]->value ?? 'Semua')),
-                address: @js(old('address', '')),
+                action: @js($isEditOld ? old('_edit_action', '') : ''),
+                name: @js($isEditOld ? old('name', '') : ''),
+                username: @js($isEditOld ? old('username', '') : ''),
+                phone: @js($isEditOld ? old('phone', '') : ''),
+                branch: @js($isEditOld ? old('branch', $branches[0]->value ?? 'Semua') : ($branches[0]->value ?? 'Semua')),
+                address: @js($isEditOld ? old('address', '') : ''),
+            },
+            openCreate() {
+                if (this.$refs.createUsername) {
+                    this.$refs.createUsername.value = '';
+                }
+                if (this.$refs.createPassword) {
+                    this.$refs.createPassword.value = '';
+                }
+                $dispatch('open-modal', 'create-admin-modal');
             },
             openEdit(payload) {
                 this.editForm = payload;
@@ -25,7 +39,7 @@
             <x-slot:actions>
                 <button
                     type="button"
-                    x-on:click="$dispatch('open-modal', 'create-admin-modal')"
+                    x-on:click="openCreate()"
                     class="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-brand-400 px-4 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400"
                 >
                     + Tambah Admin
@@ -121,29 +135,29 @@
 
         {{-- Modal Tambah Admin --}}
         <x-modal id="create-admin-modal" title="Tambah Akun Admin" subtitle="Hak akses admin baru akan mengikuti penempatan cabang yang dipilih." max-width="lg">
-            <form method="POST" action="{{ route('admin.admins.store') }}" enctype="multipart/form-data" class="space-y-4">
+            <form method="POST" action="{{ route('admin.admins.store') }}" enctype="multipart/form-data" autocomplete="off" class="space-y-4">
                 @csrf
                 <input type="hidden" name="_modal_id" value="create-admin-modal">
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="create_admin_name" class="mb-1.5 block text-sm font-medium text-slate-700">Nama Lengkap</label>
-                        <input id="create_admin_name" name="name" type="text" value="{{ old('name') }}" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <input id="create_admin_name" name="name" type="text" value="{{ $isCreateOld ? old('name') : '' }}" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     </div>
                     <div>
                         <label for="create_admin_username" class="mb-1.5 block text-sm font-medium text-slate-700">Username</label>
-                        <input id="create_admin_username" name="username" type="text" value="{{ old('username') }}" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <input id="create_admin_username" x-ref="createUsername" name="username" type="text" value="{{ $isCreateOld ? old('username') : '' }}" autocomplete="off" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="create_admin_password" class="mb-1.5 block text-sm font-medium text-slate-700">Kata Sandi</label>
-                        <input id="create_admin_password" name="password" type="password" required minlength="6" class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <input id="create_admin_password" x-ref="createPassword" name="password" type="password" value="" autocomplete="new-password" required minlength="6" class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     </div>
                     <div>
                         <label for="create_admin_phone" class="mb-1.5 block text-sm font-medium text-slate-700">Nomor Telepon (Opsional)</label>
-                        <input id="create_admin_phone" name="phone" type="text" value="{{ old('phone') }}" class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <input id="create_admin_phone" name="phone" type="text" value="{{ $isCreateOld ? old('phone') : '' }}" class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     </div>
                 </div>
 
@@ -152,7 +166,7 @@
                         <label for="create_admin_branch" class="mb-1.5 block text-sm font-medium text-slate-700">Penempatan Cabang</label>
                         <select id="create_admin_branch" name="branch" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                             @foreach ($branches as $branch)
-                                <option value="{{ $branch->value }}" @selected(old('branch', $branches[0]->value ?? 'Semua') === $branch->value)>{{ $branch->label() }}</option>
+                                <option value="{{ $branch->value }}" @selected(($isCreateOld ? old('branch', $branches[0]->value ?? 'Semua') : ($branches[0]->value ?? 'Semua')) === $branch->value)>{{ $branch->label() }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -164,7 +178,7 @@
 
                 <div>
                     <label for="create_admin_address" class="mb-1.5 block text-sm font-medium text-slate-700">Alamat</label>
-                    <textarea id="create_admin_address" name="address" rows="2" required class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">{{ old('address') }}</textarea>
+                    <textarea id="create_admin_address" name="address" rows="2" required class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">{{ $isCreateOld ? old('address') : '' }}</textarea>
                 </div>
 
                 <div class="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
@@ -196,7 +210,7 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="edit_admin_password" class="mb-1.5 block text-sm font-medium text-slate-700">Kata Sandi Baru (Opsional)</label>
-                        <input id="edit_admin_password" name="password" type="password" minlength="6" class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <input id="edit_admin_password" name="password" type="password" autocomplete="new-password" minlength="6" class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     </div>
                     <div>
                         <label for="edit_admin_phone" class="mb-1.5 block text-sm font-medium text-slate-700">Nomor Telepon</label>

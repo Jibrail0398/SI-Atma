@@ -38,6 +38,15 @@
                     ? []
                     : [...this.allBranchValues];
             },
+            openCreate() {
+                if (this.$refs.createUsername) {
+                    this.$refs.createUsername.value = '';
+                }
+                if (this.$refs.createPassword) {
+                    this.$refs.createPassword.value = '';
+                }
+                $dispatch('open-modal', 'create-instructor-modal');
+            },
             openEdit(payload) {
                 this.editForm = {
                     ...payload,
@@ -59,7 +68,7 @@
             <x-slot:actions>
                 <button
                     type="button"
-                    x-on:click="$dispatch('open-modal', 'create-instructor-modal')"
+                    x-on:click="openCreate()"
                     class="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-brand-400 px-4 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400"
                 >
                     + Tambah Instruktur
@@ -184,7 +193,7 @@
 
         {{-- Modal Tambah Instruktur --}}
         <x-modal id="create-instructor-modal" title="Tambah Instruktur Baru" subtitle="Pilih cabang kesediaan mengajar agar jadwal otomatis menyesuaikan." max-width="lg">
-            <form method="POST" action="{{ route('admin.instructors.store') }}" enctype="multipart/form-data" class="space-y-4">
+            <form method="POST" action="{{ route('admin.instructors.store') }}" enctype="multipart/form-data" autocomplete="off" class="space-y-4">
                 @csrf
                 <input type="hidden" name="_modal_id" value="create-instructor-modal">
 
@@ -195,14 +204,14 @@
                     </div>
                     <div>
                         <label for="create_inst_username" class="mb-1.5 block text-sm font-medium text-slate-700">Username</label>
-                        <input id="create_inst_username" name="username" type="text" value="{{ $isCreateOld ? old('username') : '' }}" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <input id="create_inst_username" x-ref="createUsername" name="username" type="text" value="{{ $isCreateOld ? old('username') : '' }}" autocomplete="off" required class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="create_inst_password" class="mb-1.5 block text-sm font-medium text-slate-700">Kata Sandi</label>
-                        <input id="create_inst_password" name="password" type="password" required minlength="6" class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <input id="create_inst_password" x-ref="createPassword" name="password" type="password" value="" autocomplete="new-password" required minlength="6" class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     </div>
                     <div>
                         <label for="create_inst_phone" class="mb-1.5 block text-sm font-medium text-slate-700">Nomor Telepon</label>
@@ -281,7 +290,7 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="edit_inst_password" class="mb-1.5 block text-sm font-medium text-slate-700">Kata Sandi Baru (Opsional)</label>
-                        <input id="edit_inst_password" name="password" type="password" minlength="6" class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <input id="edit_inst_password" name="password" type="password" autocomplete="new-password" minlength="6" class="block h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     </div>
                     <div>
                         <label for="edit_inst_phone" class="mb-1.5 block text-sm font-medium text-slate-700">Nomor Telepon</label>
