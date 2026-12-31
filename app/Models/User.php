@@ -6,6 +6,8 @@ use App\Concerns\LogsActivity;
 use App\Enums\Branch;
 use App\Enums\UserBranch;
 use App\Enums\UserRole;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -118,6 +120,53 @@ class User extends Authenticatable
                         ->whereIn('branch', [UserBranch::All->value, $branch->value]);
                 });
         });
+    }
+
+    /**
+     * Determine whether this instructor is on holiday on the given date.
+     */
+    public function isOnHolidayOn(CarbonInterface|string $date): bool
+    {
+        $dateString = $date instanceof CarbonInterface
+            ? $date->toDateString()
+            : Carbon::parse($date)->toDateString();
+
+        if ($this->relationLoaded('holidays')) {
+            return $this->holidays->contains(
+                static fn (InstructorHoliday $holiday): bool => $holiday->holiday_date->toDateString() === $dateString
+            );
+        }
+
+        return $this->holidays()
+            ->whereDate('holiday_date', $dateString)
+            ->exists();
+    }
+
+    /**
+     * Filter instructors who are not on holiday on the given date.
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function notOnHolidayOn(Builder $query, CarbonInterface|string $date): void
+    {
+        $dateString = $date instanceof CarbonInterface
+            ? $date->toDateString()
+            : Carbon::parse($date)->toDateString();
+
+        $query->whereDoesntHave('holidays', static function (Builder $subQuery) use ($dateString): void {
+            $subQuery->whereDate('holiday_date', $dateString);
+        });
+    }
+
+    /**
+     * Get the holiday dates assigned to this instructor.
+     *
+     * @return HasMany<InstructorHoliday, $this>
+     */
+    public function holidays(): HasMany
+    {
+        return $this->hasMany(InstructorHoliday::class, 'instructor_id');
     }
 
     /**
