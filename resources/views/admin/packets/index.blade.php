@@ -171,7 +171,7 @@
                         >
                         <span>
                             <span class="block text-sm font-medium text-slate-900">Tandai sebagai Best Seller</span>
-                            <span class="block text-xs text-slate-500">Ditampilkan sebagai <code>best_seller: true</code> pada API publik data paket.</span>
+                            <span class="block text-xs text-slate-500">Ditampilkan sebagai <code>Paling diminati</code> pada Landing Page</span>
                         </span>
                     </label>
                 </div>
