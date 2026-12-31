@@ -77,27 +77,41 @@ test('admin can create and update instructor teaching branch availability and vi
         ->and($asep->isAvailableAtBranch(Branch::GaluhMas))->toBeFalse();
 });
 
-test('schedule creation and update enforce instructor branch availability and branch-scoped calendar capacity', function () {
+test('schedule creation and update automatically follow student branch, enforce instructor branch availability, and omit branch form inputs', function () {
     $admin = User::factory()->admin()->create();
     $asep = User::factory()->instructor()->forTeachingBranches([Branch::GaluhMas, Branch::Margasari])->create([
         'name' => 'Asep',
     ]);
+    $budi = User::factory()->instructor()->forTeachingBranches([Branch::Wirasaba])->create([
+        'name' => 'Budi',
+    ]);
     $packet = Packet::factory()->manual()->create(['training_quota' => 10]);
     $car = Car::factory()->manual()->create(['brand' => 'Toyota Avanza', 'license_plate' => 'T 1234 AS']);
-    $student = Student::factory()->active()->forBranch(Branch::Wirasaba)->create([
+    $wirasabaStudent = Student::factory()->active()->forBranch(Branch::Wirasaba)->create([
+        'packet_id' => $packet->id,
+        'remaining_quota' => 10,
+    ]);
+    $galuhMasStudent = Student::factory()->active()->forBranch(Branch::GaluhMas)->create([
         'packet_id' => $packet->id,
         'remaining_quota' => 10,
     ]);
 
     $sessionDate = now()->addDays(2)->toDateString();
 
-    // Asep is NOT available in Wirasaba -> rejected
+    // Schedule page does not render manual branch select inputs in Create/Edit modals
+    $this->actingAs($admin)
+        ->get(route('admin.schedules.index', ['branch' => Branch::Wirasaba->value, 'date' => $sessionDate]))
+        ->assertOk()
+        ->assertSee('Kapasitas Wirasaba: 1 Instruktur')
+        ->assertDontSee('id="create_branch"', false)
+        ->assertDontSee('id="edit_branch"', false);
+
+    // Wirasaba student with Asep (not available in Wirasaba) -> rejected without passing branch
     $this->actingAs($admin)
         ->post(route('admin.schedules.store'), [
-            'branch' => Branch::Wirasaba->value,
             'session_date' => $sessionDate,
             'time_slot' => '08:00-09:00',
-            'student_id' => $student->id,
+            'student_id' => $wirasabaStudent->id,
             'instructor_id' => $asep->id,
             'car_id' => $car->id,
         ])
@@ -105,52 +119,50 @@ test('schedule creation and update enforce instructor branch availability and br
 
     expect(Schedule::count())->toBe(0);
 
-    // Wirasaba calendar has 0 available instructors -> Jadwal Habis
-    $this->actingAs($admin)
-        ->get(route('admin.schedules.index', ['branch' => Branch::Wirasaba->value, 'date' => $sessionDate]))
-        ->assertOk()
-        ->assertSee('Kapasitas Wirasaba: 0 Instruktur')
-        ->assertSee('Jadwal Habis');
-
-    // Asep IS available in Galuh Mas -> succeeds
+    // Galuh Mas student with Asep (available in Galuh Mas) -> succeeds automatically with branch = GaluhMas
     $this->actingAs($admin)
         ->post(route('admin.schedules.store'), [
-            'branch' => Branch::GaluhMas->value,
             'session_date' => $sessionDate,
             'time_slot' => '08:00-09:00',
-            'student_id' => $student->id,
+            'student_id' => $galuhMasStudent->id,
             'instructor_id' => $asep->id,
             'car_id' => $car->id,
         ])
-        ->assertRedirect();
+        ->assertRedirect(route('admin.schedules.index', [
+            'branch' => Branch::GaluhMas->value,
+            'date' => $sessionDate,
+        ]));
 
     $schedule = Schedule::firstOrFail();
+    expect($schedule->branch)->toBe(Branch::GaluhMas);
 
-    // Moving Asep's schedule to Wirasaba -> rejected
+    // Updating Galuh Mas student's schedule to Budi (only Wirasaba) -> rejected
     $this->actingAs($admin)
         ->put(route('admin.schedules.update', $schedule), [
-            'branch' => Branch::Wirasaba->value,
             'session_date' => $sessionDate,
             'time_slot' => '08:00-09:00',
-            'instructor_id' => $asep->id,
+            'instructor_id' => $budi->id,
             'car_id' => $car->id,
-            'status' => ScheduleStatus::OnGoing->value,
+            'status' => ScheduleStatus::NotStarted->value,
         ])
-        ->assertSessionHas('toast_error', 'Instruktur Asep tidak bersedia mengajar di cabang Wirasaba.');
+        ->assertSessionHas('toast_error', 'Instruktur Budi tidak bersedia mengajar di cabang Galuh Mas.');
 
-    // Moving Asep's schedule to Margasari -> succeeds
+    // Updating time slot with Asep succeeds without passing branch and keeps GaluhMas
     $this->actingAs($admin)
         ->put(route('admin.schedules.update', $schedule), [
-            'branch' => Branch::Margasari->value,
             'session_date' => $sessionDate,
-            'time_slot' => '08:00-09:00',
+            'time_slot' => '09:00-10:00',
             'instructor_id' => $asep->id,
             'car_id' => $car->id,
-            'status' => ScheduleStatus::OnGoing->value,
+            'status' => ScheduleStatus::NotStarted->value,
         ])
-        ->assertRedirect();
+        ->assertRedirect(route('admin.schedules.index', [
+            'branch' => Branch::GaluhMas->value,
+            'date' => $sessionDate,
+        ]));
 
-    expect($schedule->fresh()->branch)->toBe(Branch::Margasari);
+    expect($schedule->fresh()->branch)->toBe(Branch::GaluhMas)
+        ->and($schedule->fresh()->time_slot)->toBe('09:00-10:00');
 });
 
 test('schedule availability excludes branch-ineligible instructors and already booked instructors and cars in the same session', function () {

@@ -20,6 +20,7 @@
         'action' => route('admin.schedules.update', $schedule),
         'delete_action' => route('admin.schedules.destroy', $schedule),
         'branch' => $schedule->branch->value,
+        'branch_label' => $schedule->branch->label(),
         'session_date' => $schedule->session_date->toDateString(),
         'time_slot' => $schedule->time_slot,
         'student_name' => $schedule->student?->name ?? 'Siswa Terhapus',

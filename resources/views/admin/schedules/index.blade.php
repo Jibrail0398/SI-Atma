@@ -32,7 +32,8 @@
             editForm: {
                 id: @js($isEditOld ? (int) old('_schedule_id', 0) : 0),
                 action: @js($isEditOld ? old('_edit_action', '') : ''),
-                branch: @js($isEditOld ? old('branch', $selectedBranch->value) : $selectedBranch->value),
+                branch: @js($isEditOld ? old('_branch', $selectedBranch->value) : $selectedBranch->value),
+                branch_label: @js($isEditOld ? old('_branch_label', $selectedBranch->label()) : $selectedBranch->label()),
                 session_date: @js($isEditOld ? old('session_date', $anchorDate->toDateString()) : $anchorDate->toDateString()),
                 time_slot: @js($isEditOld ? old('time_slot', '07:00-08:00') : '07:00-08:00'),
                 student_name: @js($isEditOld ? old('_student_name', '') : ''),
@@ -45,6 +46,19 @@
             nightSlots: @js(\App\Models\Schedule::NIGHT_TIME_SLOTS),
             isNight(slot) {
                 return this.nightSlots.includes(slot);
+            },
+            selectedCreateStudent() {
+                return this.students.find((student) => String(student.id) === String(this.createForm.student_id)) || null;
+            },
+            onCreateStudentChange() {
+                const student = this.selectedCreateStudent();
+                this.createForm.branch = student ? student.branch : @js($selectedBranch->value);
+                this.ensureSlotAvailability(
+                    this.createForm.branch,
+                    this.createForm.session_date,
+                    this.createForm.time_slot,
+                    'create'
+                );
             },
             canMarkEditComplete() {
                 if (!this.editForm.session_date || !this.editForm.time_slot || !this.editForm.time_slot.includes('-')) {
@@ -207,7 +221,8 @@
                 }
             },
             openCreate(payload) {
-                this.createForm.branch = @js($selectedBranch->value);
+                const student = this.selectedCreateStudent();
+                this.createForm.branch = student ? student.branch : @js($selectedBranch->value);
                 this.createForm.session_date = payload.date || @js($anchorDate->toDateString());
                 this.createForm.time_slot = payload.time_slot || '07:00-08:00';
                 this.ensureSlotAvailability(
@@ -223,6 +238,7 @@
                     id: Number(payload.id || 0),
                     action: payload.action,
                     branch: payload.branch,
+                    branch_label: payload.branch_label || payload.branch,
                     session_date: payload.session_date,
                     time_slot: payload.time_slot,
                     student_name: payload.student_name,
@@ -261,28 +277,12 @@
         />
 
         {{-- Modal Tambah Jadwal --}}
-        <x-modal id="create-schedule-modal" title="Tambah Jadwal Kursus" subtitle="Instruktur disesuaikan dengan kesediaan cabang, dan instruktur/mobil yang sudah terpakai di sesi sama otomatis terkunci." max-width="xl">
+        <x-modal id="create-schedule-modal" title="Tambah Jadwal Kursus" subtitle="Cabang otomatis mengikuti paket siswa yang dipilih; instruktur dan mobil yang sudah terpakai otomatis terkunci." max-width="xl">
             <form method="POST" action="{{ route('admin.schedules.store') }}" class="space-y-4">
                 @csrf
                 <input type="hidden" name="_modal_id" value="create-schedule-modal">
 
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div>
-                        <label for="create_branch" class="mb-1.5 block text-sm font-medium text-slate-700">Cabang</label>
-                        <select
-                            id="create_branch"
-                            name="branch"
-                            x-model="createForm.branch"
-                            x-on:change="ensureSlotAvailability(createForm.branch, createForm.session_date, createForm.time_slot, 'create')"
-                            required
-                            class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400"
-                        >
-                            @foreach ($branches as $branch)
-                                <option value="{{ $branch->value }}">{{ $branch->label() }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="create_session_date" class="mb-1.5 block text-sm font-medium text-slate-700">Tanggal Sesi</label>
                         <input
@@ -321,7 +321,7 @@
 
                 <div>
                     <label for="create_student_id" class="mb-1.5 block text-sm font-medium text-slate-700">Siswa Aktif</label>
-                    <select id="create_student_id" name="student_id" x-model="createForm.student_id" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                    <select id="create_student_id" name="student_id" x-model="createForm.student_id" x-on:change="onCreateStudentChange()" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                         <option value="">-- Pilih Siswa Aktif --</option>
                         <template x-for="student in students" :key="student.id">
                             <option
@@ -332,6 +332,14 @@
                             ></option>
                         </template>
                     </select>
+                    <p
+                        x-show="selectedCreateStudent()"
+                        x-cloak
+                        class="mt-1.5 text-xs text-slate-600"
+                    >
+                        Cabang otomatis mengikuti paket siswa:
+                        <span class="inline-flex rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 font-semibold text-slate-900" x-text="selectedCreateStudent()?.branch_label"></span>
+                    </p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -414,32 +422,19 @@
                 <input type="hidden" name="_modal_id" value="edit-schedule-modal">
                 <input type="hidden" name="_schedule_id" x-model="editForm.id">
                 <input type="hidden" name="_edit_action" x-model="editForm.action">
+                <input type="hidden" name="_branch" x-model="editForm.branch">
+                <input type="hidden" name="_branch_label" x-model="editForm.branch_label">
                 <input type="hidden" name="_student_name" x-model="editForm.student_name">
                 <input type="hidden" name="_car_type" x-model="editForm.car_type">
 
-                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
+                <div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
                     <span class="text-xs text-slate-500">Siswa:</span>
                     <span class="font-semibold text-slate-900" x-text="editForm.student_name"></span>
-                    <span class="ms-2 rounded-full border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700" x-text="editForm.car_type"></span>
+                    <span class="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700" x-text="editForm.car_type"></span>
+                    <span class="rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-semibold text-slate-900" x-text="`Cabang: ${editForm.branch_label}`"></span>
                 </div>
 
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div>
-                        <label for="edit_branch" class="mb-1.5 block text-sm font-medium text-slate-700">Cabang</label>
-                        <select
-                            id="edit_branch"
-                            name="branch"
-                            x-model="editForm.branch"
-                            x-on:change="ensureSlotAvailability(editForm.branch, editForm.session_date, editForm.time_slot, 'edit')"
-                            required
-                            class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400"
-                        >
-                            @foreach ($branches as $branch)
-                                <option value="{{ $branch->value }}">{{ $branch->label() }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="edit_session_date" class="mb-1.5 block text-sm font-medium text-slate-700">Tanggal Sesi</label>
                         <input

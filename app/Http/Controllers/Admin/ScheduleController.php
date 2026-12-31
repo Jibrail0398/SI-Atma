@@ -100,6 +100,8 @@ class ScheduleController extends Controller
 
             return [
                 'id' => $student->id,
+                'branch' => $student->branch->value,
+                'branch_label' => $student->branch->label(),
                 'label' => sprintf(
                     '%s · %s · Kuota Bebas: %d/%d (%s)',
                     $student->name,
@@ -237,7 +239,6 @@ class ScheduleController extends Controller
     public function store(Request $request, CreateScheduleAction $createSchedule): RedirectResponse
     {
         $validated = $request->validate([
-            'branch' => ['required', Rule::in(Branch::values())],
             'session_date' => ['required', 'date'],
             'time_slot' => ['required', Rule::in(Schedule::TIME_SLOTS)],
             'student_id' => ['required', 'integer', 'exists:students,id'],
@@ -245,7 +246,6 @@ class ScheduleController extends Controller
             'car_id' => ['required', 'integer', 'exists:cars,id'],
             'status' => ['nullable', Rule::in(ScheduleStatus::values())],
         ], [
-            'branch.required' => 'Cabang wajib dipilih.',
             'session_date.required' => 'Tanggal sesi wajib diisi.',
             'time_slot.required' => 'Slot jam wajib dipilih.',
             'time_slot.in' => 'Slot jam harus berada di 07.00–20.00 dan bukan jam istirahat 12.00–13.00.',
@@ -255,7 +255,7 @@ class ScheduleController extends Controller
         ]);
 
         try {
-            $createSchedule->execute($validated);
+            $schedule = $createSchedule->execute($validated);
         } catch (DomainActionException $exception) {
             return back()
                 ->withInput()
@@ -264,7 +264,7 @@ class ScheduleController extends Controller
 
         return redirect()
             ->route('admin.schedules.index', [
-                'branch' => $validated['branch'],
+                'branch' => $schedule->branch->value,
                 'date' => $validated['session_date'],
             ])
             ->with('toast_success', 'Jadwal kursus berhasil ditambahkan.');
@@ -273,7 +273,6 @@ class ScheduleController extends Controller
     public function update(Request $request, Schedule $schedule, UpdateScheduleAction $updateSchedule): RedirectResponse
     {
         $validated = $request->validate([
-            'branch' => ['required', Rule::in(Branch::values())],
             'session_date' => ['required', 'date'],
             'time_slot' => ['required', Rule::in(Schedule::TIME_SLOTS)],
             'instructor_id' => ['required', 'integer', 'exists:users,id'],
@@ -284,7 +283,7 @@ class ScheduleController extends Controller
         ]);
 
         try {
-            $updateSchedule->execute($schedule, $validated);
+            $updatedSchedule = $updateSchedule->execute($schedule, $validated);
         } catch (DomainActionException $exception) {
             return back()
                 ->withInput()
@@ -293,7 +292,7 @@ class ScheduleController extends Controller
 
         return redirect()
             ->route('admin.schedules.index', [
-                'branch' => $validated['branch'],
+                'branch' => $updatedSchedule->branch->value,
                 'date' => $validated['session_date'],
             ])
             ->with('toast_success', 'Jadwal kursus berhasil diperbarui.');

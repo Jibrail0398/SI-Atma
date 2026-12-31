@@ -2,7 +2,6 @@
 
 namespace App\Actions\Schedules;
 
-use App\Enums\Branch;
 use App\Enums\PaymentStatus;
 use App\Enums\ScheduleStatus;
 use App\Enums\StudentStatus;
@@ -32,13 +31,13 @@ class UpdateScheduleAction
                 throw new DomainActionException('Slot jam tidak valid atau berada di jam istirahat (12.00 - 13.00).');
             }
 
-            $branch = Branch::from((string) ($data['branch'] ?? $lockedSchedule->branch->value));
             $sessionDate = (string) ($data['session_date'] ?? $lockedSchedule->session_date->toDateString());
             $newStatus = ScheduleStatus::from((string) ($data['status'] ?? $lockedSchedule->status->value));
             $instructorId = (int) ($data['instructor_id'] ?? $lockedSchedule->instructor_id);
             $carId = (int) ($data['car_id'] ?? $lockedSchedule->car_id);
 
             $student = Student::query()->with('packet')->withTrashed()->lockForUpdate()->findOrFail($lockedSchedule->student_id);
+            $branch = $student->branch;
             $instructor = User::query()->where('role', UserRole::Instructor)->lockForUpdate()->find($instructorId);
             $car = Car::query()->lockForUpdate()->findOrFail($carId);
 
