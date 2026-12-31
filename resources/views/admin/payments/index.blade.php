@@ -245,23 +245,13 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                        <label for="create_payment_method" class="mb-1.5 block text-sm font-medium text-slate-700">Metode Pembayaran</label>
-                        <select id="create_payment_method" name="payment_method" x-model="createMethod" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
-                            @foreach ($paymentMethods as $method)
-                                <option value="{{ $method->value }}">{{ $method->label() }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="create_payment_status" class="mb-1.5 block text-sm font-medium text-slate-700">Status</label>
-                        <select id="create_payment_status" name="status" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
-                            @foreach ($paymentStatuses as $status)
-                                <option value="{{ $status->value }}" @selected(old('status', 'approved') === $status->value)>{{ $status->label() }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                <div>
+                    <label for="create_payment_method" class="mb-1.5 block text-sm font-medium text-slate-700">Metode Pembayaran</label>
+                    <select id="create_payment_method" name="payment_method" x-model="createMethod" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        @foreach ($paymentMethods as $method)
+                            <option value="{{ $method->value }}">{{ $method->label() }}</option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div>

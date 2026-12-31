@@ -23,7 +23,7 @@ class CreatePaymentAction
     {
         return DB::transaction(static function () use ($data): Payment {
             $packet = Packet::query()->lockForUpdate()->findOrFail((int) $data['packet_id']);
-            $status = PaymentStatus::from((string) ($data['status'] ?? PaymentStatus::Approved->value));
+            $status = PaymentStatus::Approved;
             $paymentMethod = PaymentMethod::from((string) $data['payment_method']);
             $branch = Branch::from((string) $data['branch']);
             $mode = (string) ($data['student_mode'] ?? 'new');

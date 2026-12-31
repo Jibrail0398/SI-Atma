@@ -84,7 +84,6 @@ class PaymentController extends Controller
                 'mimes:jpg,jpeg,png,webp',
                 'max:2048',
             ],
-            'status' => ['required', Rule::in(PaymentStatus::values())],
         ], [
             'payment_evidence.required' => 'Bukti pembayaran wajib diunggah untuk metode Transfer.',
         ]);
@@ -97,6 +96,7 @@ class PaymentController extends Controller
             $createPayment->execute([
                 ...$validated,
                 'payment_evidence' => $evidencePath,
+                'status' => PaymentStatus::Approved->value,
             ]);
         } catch (DomainActionException $exception) {
             if ($evidencePath !== null) {

@@ -72,7 +72,13 @@ test('payment CRUD supports new student registration, existing student top-up, a
     $admin = User::factory()->admin()->create();
     $packet = Packet::factory()->manual()->create(['training_quota' => 8, 'price' => 700000]);
 
-    // Mode 1: Student Baru (transfer requires proof)
+    // Payments page omits status input in create form, keeps it in edit form
+    $this->actingAs($admin)->get(route('admin.payments.index'))
+        ->assertOk()
+        ->assertDontSee('id="create_payment_status"', false)
+        ->assertSee('id="edit_payment_status"', false);
+
+    // Mode 1: Student Baru (transfer requires proof, automatically approved without status input)
     $this->actingAs($admin)->post(route('admin.payments.store'), [
         'student_mode' => 'new',
         'student_name' => 'Andi Pratama',
@@ -82,7 +88,6 @@ test('payment CRUD supports new student registration, existing student top-up, a
         'packet_id' => $packet->id,
         'payment_method' => PaymentMethod::Transfer->value,
         'payment_evidence' => UploadedFile::fake()->image('transfer.jpg'),
-        'status' => PaymentStatus::Approved->value,
     ])->assertRedirect(route('admin.payments.index'));
 
     $student = Student::where('name', 'Andi Pratama')->firstOrFail();
@@ -90,7 +95,8 @@ test('payment CRUD supports new student registration, existing student top-up, a
 
     expect($student->remaining_quota)->toBe(8)
         ->and($student->status)->toBe(StudentStatus::Active)
-        ->and($payment->amount)->toBe(700000);
+        ->and($payment->amount)->toBe(700000)
+        ->and($payment->status)->toBe(PaymentStatus::Approved);
 
     // Rejecting payment fails if student already has an on_going schedule
     Schedule::factory()->onGoing()->create([
@@ -105,7 +111,7 @@ test('payment CRUD supports new student registration, existing student top-up, a
         'status' => PaymentStatus::Rejected->value,
     ])->assertSessionHas('toast_error');
 
-    // Mode 2: Existing student top-up works for complete student
+    // Mode 2: Existing student top-up works for complete student (even if status=rejected is injected, always approved)
     $completeStudent = Student::factory()->complete()->forBranch(Branch::Wirasaba)->create([
         'packet_id' => $packet->id,
         'remaining_quota' => 0,
@@ -118,12 +124,15 @@ test('payment CRUD supports new student registration, existing student top-up, a
         'branch' => Branch::Wirasaba->value,
         'packet_id' => $maticPacket->id,
         'payment_method' => PaymentMethod::Cash->value,
-        'status' => PaymentStatus::Approved->value,
+        'status' => PaymentStatus::Rejected->value,
     ])->assertRedirect(route('admin.payments.index'));
+
+    $topUpPayment = Payment::where('student_id', $completeStudent->id)->latest('id')->firstOrFail();
 
     expect($completeStudent->fresh()->packet_id)->toBe($maticPacket->id)
         ->and($completeStudent->fresh()->remaining_quota)->toBe(10)
-        ->and($completeStudent->fresh()->status)->toBe(StudentStatus::Active);
+        ->and($completeStudent->fresh()->status)->toBe(StudentStatus::Active)
+        ->and($topUpPayment->status)->toBe(PaymentStatus::Approved);
 });
 
 test('public packets API returns active packets without auth and superadmin views redacted audit logs', function () {
