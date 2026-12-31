@@ -220,3 +220,61 @@ test('schedule availability API and calendar view expose holiday instructors as 
         ->assertSee('Sedang Libur')
         ->assertSee('holidayInstructorsByDate');
 });
+
+test('admin can add holiday on date with completed schedule and cancel that schedule via edit modal without instructor lockout', function () {
+    $this->withoutVite();
+
+    $admin = User::factory()->admin()->create();
+    $asep = User::factory()->instructor()->forTeachingBranches([Branch::Wirasaba])->create(['name' => 'Asep']);
+    $car = Car::factory()->manual()->create();
+    $packet = Packet::factory()->manual()->create(['training_quota' => 5]);
+    $student = Student::factory()->active()->forBranch(Branch::Wirasaba)->create([
+        'packet_id' => $packet->id,
+        'remaining_quota' => 4,
+    ]);
+
+    $pastDate = now()->subDay()->toDateString();
+
+    $completedSchedule = Schedule::factory()->complete()->create([
+        'branch' => Branch::Wirasaba,
+        'session_date' => $pastDate,
+        'time_slot' => '09:00-10:00',
+        'instructor_id' => $asep->id,
+        'student_id' => $student->id,
+        'car_id' => $car->id,
+    ]);
+
+    // Adding holiday on a date with only a Complete schedule succeeds
+    $this->actingAs($admin)
+        ->post(route('admin.instructors.holidays.store', $asep), [
+            'holiday_date' => $pastDate,
+            'reason' => 'Libur Retroaktif',
+        ])
+        ->assertRedirect(route('admin.instructors.index'))
+        ->assertSessionHas('toast_success');
+
+    // Edit modal preserves original_instructor_id and relaxes instructor lock when status is cancelled
+    $this->actingAs($admin)
+        ->get(route('admin.schedules.index', [
+            'branch' => Branch::Wirasaba->value,
+            'date' => $pastDate,
+        ]))
+        ->assertOk()
+        ->assertSee('original_instructor_id')
+        ->assertSee("editForm.status !== 'cancelled'", false);
+
+    // Cancelling the completed schedule on a holiday date succeeds and restores student quota
+    $this->actingAs($admin)
+        ->put(route('admin.schedules.update', $completedSchedule), [
+            'branch' => Branch::Wirasaba->value,
+            'session_date' => $pastDate,
+            'time_slot' => '09:00-10:00',
+            'instructor_id' => $asep->id,
+            'car_id' => $car->id,
+            'status' => ScheduleStatus::Cancelled->value,
+        ])
+        ->assertRedirect();
+
+    expect($completedSchedule->fresh()->status)->toBe(ScheduleStatus::Cancelled)
+        ->and($student->fresh()->remaining_quota)->toBe(5);
+});

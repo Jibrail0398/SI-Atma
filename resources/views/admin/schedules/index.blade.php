@@ -38,6 +38,7 @@
                 student_name: @js($isEditOld ? old('_student_name', '') : ''),
                 car_type: @js($isEditOld ? old('_car_type', '') : ''),
                 instructor_id: @js($isEditOld ? (string) old('instructor_id', '') : ''),
+                original_instructor_id: @js($isEditOld ? (string) old('instructor_id', '') : ''),
                 car_id: @js($isEditOld ? (string) old('car_id', '') : ''),
                 status: @js($isEditOld ? old('status', 'not_started') : 'not_started'),
             },
@@ -132,6 +133,13 @@
                 }
             },
             sanitizeEditSelection() {
+                if (this.editForm.status === 'cancelled') {
+                    if (this.editForm.instructor_id === '' && this.editForm.original_instructor_id !== '') {
+                        this.editForm.instructor_id = this.editForm.original_instructor_id;
+                    }
+                    return;
+                }
+
                 const eligibleInstructors = this.instructorsForBranch(this.editForm.branch);
                 const instructorAllowed = eligibleInstructors.some(
                     (inst) => String(inst.id) === String(this.editForm.instructor_id)
@@ -220,6 +228,7 @@
                     student_name: payload.student_name,
                     car_type: payload.car_type,
                     instructor_id: String(payload.instructor_id),
+                    original_instructor_id: String(payload.instructor_id),
                     car_id: String(payload.car_id),
                     status: payload.status,
                 };
@@ -471,7 +480,7 @@
                             <template x-for="inst in instructorsForBranch(editForm.branch)" :key="inst.id">
                                 <option
                                     :value="String(inst.id)"
-                                    :disabled="isInstructorUnavailable(inst.id, editForm.session_date, editForm.time_slot, editForm.id)"
+                                    :disabled="editForm.status !== 'cancelled' && isInstructorUnavailable(inst.id, editForm.session_date, editForm.time_slot, editForm.id)"
                                     :selected="String(editForm.instructor_id) === String(inst.id)"
                                     x-text="instructorOptionLabel(inst, editForm.session_date, editForm.time_slot, editForm.id)"
                                 ></option>
@@ -522,7 +531,7 @@
 
                 <div>
                     <label for="edit_status" class="mb-1.5 block text-sm font-medium text-slate-700">Status Sesi</label>
-                    <select id="edit_status" name="status" x-model="editForm.status" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                    <select id="edit_status" name="status" x-model="editForm.status" x-on:change="sanitizeEditSelection()" required class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-400">
                         @foreach ($scheduleStatuses as $status)
                             @if ($status === \App\Enums\ScheduleStatus::Complete)
                                 <option value="{{ $status->value }}" :disabled="!canMarkEditComplete()">

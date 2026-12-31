@@ -11,8 +11,10 @@ use App\Models\InstructorHoliday;
 use App\Models\Schedule;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -170,35 +172,54 @@ class InstructorController extends Controller
         ]);
 
         $holidayDate = Carbon::parse($validated['holiday_date'])->toDateString();
+        $reason = isset($validated['reason']) && trim($validated['reason']) !== ''
+            ? trim($validated['reason'])
+            : null;
 
-        $alreadyExists = $instructor->holidays()
-            ->whereDate('holiday_date', $holidayDate)
-            ->exists();
+        try {
+            $errorMessage = DB::transaction(static function () use ($instructor, $holidayDate, $reason): ?string {
+                $lockedInstructor = User::query()
+                    ->where('role', UserRole::Instructor)
+                    ->lockForUpdate()
+                    ->findOrFail($instructor->id);
 
-        if ($alreadyExists) {
+                $alreadyExists = $lockedInstructor->holidays()
+                    ->whereDate('holiday_date', $holidayDate)
+                    ->exists();
+
+                if ($alreadyExists) {
+                    return 'Tanggal libur tersebut sudah terdaftar untuk instruktur ini.';
+                }
+
+                $hasActiveSchedulesOnDate = Schedule::query()
+                    ->where('instructor_id', $lockedInstructor->id)
+                    ->whereDate('session_date', $holidayDate)
+                    ->whereIn('status', ScheduleStatus::activeStatuses())
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($hasActiveSchedulesOnDate) {
+                    return 'Tidak dapat menambahkan libur karena instruktur masih memiliki jadwal aktif pada tanggal tersebut.';
+                }
+
+                $lockedInstructor->holidays()->create([
+                    'holiday_date' => $holidayDate,
+                    'reason' => $reason,
+                ]);
+
+                return null;
+            });
+        } catch (UniqueConstraintViolationException) {
             return back()
                 ->withInput()
                 ->with('toast_error', 'Tanggal libur tersebut sudah terdaftar untuk instruktur ini.');
         }
 
-        $hasActiveSchedulesOnDate = Schedule::query()
-            ->where('instructor_id', $instructor->id)
-            ->whereDate('session_date', $holidayDate)
-            ->whereIn('status', ScheduleStatus::activeStatuses())
-            ->exists();
-
-        if ($hasActiveSchedulesOnDate) {
+        if ($errorMessage !== null) {
             return back()
                 ->withInput()
-                ->with('toast_error', 'Tidak dapat menambahkan libur karena instruktur masih memiliki jadwal aktif pada tanggal tersebut.');
+                ->with('toast_error', $errorMessage);
         }
-
-        $instructor->holidays()->create([
-            'holiday_date' => $holidayDate,
-            'reason' => isset($validated['reason']) && trim($validated['reason']) !== ''
-                ? trim($validated['reason'])
-                : null,
-        ]);
 
         return redirect()
             ->route('admin.instructors.index')
