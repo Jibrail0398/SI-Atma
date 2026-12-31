@@ -7,8 +7,10 @@ use App\Enums\ScheduleStatus;
 use App\Enums\UserBranch;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Models\InstructorHoliday;
 use App\Models\Schedule;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -22,6 +24,7 @@ class InstructorController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $instructors = User::query()
+            ->with(['holidays' => static fn ($query) => $query->orderBy('holiday_date')])
             ->where('role', UserRole::Instructor)
             ->when($search !== '', static function ($query) use ($search): void {
                 $query->where(static function ($subQuery) use ($search): void {
@@ -136,13 +139,13 @@ class InstructorController extends Controller
             abort(404);
         }
 
-        $hasOnGoingSchedules = Schedule::query()
+        $hasActiveSchedules = Schedule::query()
             ->where('instructor_id', $instructor->id)
-            ->where('status', ScheduleStatus::OnGoing)
+            ->whereIn('status', ScheduleStatus::activeStatuses())
             ->exists();
 
-        if ($hasOnGoingSchedules) {
-            return back()->with('toast_error', 'Instruktur tidak dapat dihapus karena masih memiliki jadwal berstatus Berlangsung.');
+        if ($hasActiveSchedules) {
+            return back()->with('toast_error', 'Instruktur tidak dapat dihapus karena masih memiliki jadwal aktif (Belum Mulai / Sedang Berlangsung).');
         }
 
         $instructor->delete();
@@ -150,6 +153,69 @@ class InstructorController extends Controller
         return redirect()
             ->route('admin.instructors.index')
             ->with('toast_success', 'Data instruktur berhasil dihapus.');
+    }
+
+    public function storeHoliday(Request $request, User $instructor): RedirectResponse
+    {
+        if ($instructor->role !== UserRole::Instructor) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'holiday_date' => ['required', 'date'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ], [
+            'holiday_date.required' => 'Tanggal libur wajib dipilih.',
+            'holiday_date.date' => 'Format tanggal libur tidak valid.',
+        ]);
+
+        $holidayDate = Carbon::parse($validated['holiday_date'])->toDateString();
+
+        $alreadyExists = $instructor->holidays()
+            ->whereDate('holiday_date', $holidayDate)
+            ->exists();
+
+        if ($alreadyExists) {
+            return back()
+                ->withInput()
+                ->with('toast_error', 'Tanggal libur tersebut sudah terdaftar untuk instruktur ini.');
+        }
+
+        $hasActiveSchedulesOnDate = Schedule::query()
+            ->where('instructor_id', $instructor->id)
+            ->whereDate('session_date', $holidayDate)
+            ->whereIn('status', ScheduleStatus::activeStatuses())
+            ->exists();
+
+        if ($hasActiveSchedulesOnDate) {
+            return back()
+                ->withInput()
+                ->with('toast_error', 'Tidak dapat menambahkan libur karena instruktur masih memiliki jadwal aktif pada tanggal tersebut.');
+        }
+
+        $instructor->holidays()->create([
+            'holiday_date' => $holidayDate,
+            'reason' => isset($validated['reason']) && trim($validated['reason']) !== ''
+                ? trim($validated['reason'])
+                : null,
+        ]);
+
+        return redirect()
+            ->route('admin.instructors.index')
+            ->with('toast_success', 'Jadwal libur instruktur berhasil ditambahkan.');
+    }
+
+    public function destroyHoliday(User $instructor, InstructorHoliday $holiday): RedirectResponse
+    {
+        if ($instructor->role !== UserRole::Instructor || $holiday->instructor_id !== $instructor->id) {
+            abort(404);
+        }
+
+        $holiday->delete();
+
+        return redirect()
+            ->route('admin.instructors.index')
+            ->with('toast_success', 'Jadwal libur instruktur berhasil dihapus.');
     }
 
     /**

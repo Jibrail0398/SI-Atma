@@ -40,6 +40,8 @@ Route::prefix('admin')
         Route::post('/instructors', [InstructorController::class, 'store'])->name('instructors.store');
         Route::put('/instructors/{instructor}', [InstructorController::class, 'update'])->name('instructors.update');
         Route::delete('/instructors/{instructor}', [InstructorController::class, 'destroy'])->name('instructors.destroy');
+        Route::post('/instructors/{instructor}/holidays', [InstructorController::class, 'storeHoliday'])->name('instructors.holidays.store');
+        Route::delete('/instructors/{instructor}/holidays/{holiday}', [InstructorController::class, 'destroyHoliday'])->name('instructors.holidays.destroy');
 
         Route::get('/students', [StudentController::class, 'index'])->name('students.index');
         Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');
