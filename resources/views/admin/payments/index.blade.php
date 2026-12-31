@@ -335,10 +335,12 @@
         </x-modal>
 
         {{-- Modal Preview Bukti Pembayaran --}}
-        <x-modal id="preview-evidence-modal" title="Pratinjau Bukti Pembayaran" max-width="lg">
-            <div class="space-y-3 text-center">
-                <p class="text-sm font-medium text-slate-700" x-text="previewTitle"></p>
-                <img x-bind:src="previewImageUrl" alt="Bukti pembayaran" class="mx-auto max-h-[65dvh] rounded-xl border border-slate-200 object-contain">
+        <x-modal id="preview-evidence-modal" title="Pratinjau Bukti Pembayaran" :fullscreen="true">
+            <div class="flex h-full min-h-0 w-full flex-col items-center gap-3">
+                <p class="shrink-0 text-center text-sm font-medium text-slate-700" x-text="previewTitle"></p>
+                <div class="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-4">
+                    <img x-bind:src="previewImageUrl" alt="Bukti pembayaran" class="h-full w-full object-contain">
+                </div>
             </div>
         </x-modal>
     </div>

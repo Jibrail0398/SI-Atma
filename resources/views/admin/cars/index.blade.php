@@ -210,10 +210,12 @@
         </x-modal>
 
         {{-- Modal Preview Foto Mobil --}}
-        <x-modal id="preview-car-modal" title="Pratinjau Foto Mobil" max-width="lg">
-            <div class="space-y-3 text-center">
-                <p class="text-sm font-semibold text-slate-900" x-text="previewPhotoTitle"></p>
-                <img x-bind:src="previewPhotoUrl" alt="Foto mobil" class="mx-auto max-h-[65dvh] rounded-xl border border-slate-200 object-contain">
+        <x-modal id="preview-car-modal" title="Pratinjau Foto Mobil" :fullscreen="true">
+            <div class="flex h-full min-h-0 w-full flex-col items-center gap-3">
+                <p class="shrink-0 text-center text-sm font-semibold text-slate-900" x-text="previewPhotoTitle"></p>
+                <div class="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-4">
+                    <img x-bind:src="previewPhotoUrl" alt="Foto mobil" class="h-full w-full object-contain">
+                </div>
             </div>
         </x-modal>
     </div>
