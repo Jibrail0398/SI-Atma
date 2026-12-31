@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Schedules\CalculateCalendarAvailabilityAction;
 use App\Actions\Schedules\CreateScheduleAction;
 use App\Actions\Schedules\DeleteScheduleAction;
+use App\Actions\Schedules\SyncScheduleStatusesAction;
 use App\Actions\Schedules\UpdateScheduleAction;
 use App\Enums\Branch;
 use App\Enums\ScheduleStatus;
@@ -13,6 +14,7 @@ use App\Enums\UserRole;
 use App\Exceptions\DomainActionException;
 use App\Http\Controllers\Controller;
 use App\Models\Car;
+use App\Models\InstructorHoliday;
 use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
@@ -25,8 +27,13 @@ use Illuminate\View\View;
 
 class ScheduleController extends Controller
 {
-    public function index(Request $request, CalculateCalendarAvailabilityAction $calculateAvailability): View
-    {
+    public function index(
+        Request $request,
+        CalculateCalendarAvailabilityAction $calculateAvailability,
+        SyncScheduleStatusesAction $syncStatuses,
+    ): View {
+        $syncStatuses->execute();
+
         $selectedBranchValue = (string) $request->query('branch', Branch::Wirasaba->value);
         $selectedBranch = Branch::tryFrom($selectedBranchValue) ?? Branch::Wirasaba;
 
@@ -58,7 +65,7 @@ class ScheduleController extends Controller
                 $schedulesByDateAndSlot[$dateStr][$schedule->time_slot][] = $schedule;
             }
 
-            if (in_array($schedule->status, [ScheduleStatus::OnGoing, ScheduleStatus::Complete], true)) {
+            if (in_array($schedule->status, ScheduleStatus::occupyingStatuses(), true)) {
                 $slotKey = $dateStr.'|'.$schedule->time_slot;
                 $occupiedSlots[$slotKey][] = [
                     'id' => $schedule->id,
@@ -72,7 +79,7 @@ class ScheduleController extends Controller
         $activeStudents = Student::query()
             ->with('packet')
             ->withCount(['schedules as ongoing_schedules_count' => static function ($query): void {
-                $query->where('status', ScheduleStatus::OnGoing);
+                $query->whereIn('status', ScheduleStatus::activeStatuses());
             }])
             ->where('status', StudentStatus::Active)
             ->orderBy('name')
@@ -123,6 +130,16 @@ class ScheduleController extends Controller
             $dates
         );
 
+        $weekHolidays = InstructorHoliday::query()
+            ->whereDate('holiday_date', '>=', $dates[0]->toDateString())
+            ->whereDate('holiday_date', '<=', $dates[6]->toDateString())
+            ->get(['instructor_id', 'holiday_date']);
+
+        $holidayInstructorsByDate = [];
+        foreach ($weekHolidays as $holiday) {
+            $holidayInstructorsByDate[$holiday->holiday_date->toDateString()][] = $holiday->instructor_id;
+        }
+
         return view('admin.schedules.index', [
             'selectedBranch' => $selectedBranch,
             'branches' => Branch::cases(),
@@ -139,13 +156,16 @@ class ScheduleController extends Controller
             'instructorsData' => $instructorsData,
             'carsData' => $carsData,
             'occupiedSlots' => $occupiedSlots,
+            'holidayInstructorsByDate' => $holidayInstructorsByDate,
             'loadedDates' => $loadedDates,
             'scheduleStatuses' => ScheduleStatus::cases(),
         ]);
     }
 
-    public function availability(Request $request): JsonResponse
+    public function availability(Request $request, SyncScheduleStatusesAction $syncStatuses): JsonResponse
     {
+        $syncStatuses->execute();
+
         $validated = $request->validate([
             'branch' => ['required', Rule::in(Branch::values())],
             'session_date' => ['required', 'date'],
@@ -162,7 +182,7 @@ class ScheduleController extends Controller
             ->select(['id', 'instructor_id', 'car_id', 'student_id'])
             ->whereDate('session_date', $sessionDate)
             ->where('time_slot', $timeSlot)
-            ->whereIn('status', [ScheduleStatus::OnGoing, ScheduleStatus::Complete])
+            ->whereIn('status', ScheduleStatus::occupyingStatuses())
             ->get();
 
         $occupied = $activeSchedules->map(static fn (Schedule $schedule): array => [
@@ -177,13 +197,20 @@ class ScheduleController extends Controller
             : $activeSchedules;
 
         $bookedInstructorIds = $blockingSchedules->pluck('instructor_id')->unique()->values()->all();
+        $holidayInstructorIds = InstructorHoliday::query()
+            ->whereDate('holiday_date', $sessionDate)
+            ->pluck('instructor_id')
+            ->unique()
+            ->values()
+            ->all();
+        $unavailableInstructorIds = array_values(array_unique([...$bookedInstructorIds, ...$holidayInstructorIds]));
         $bookedCarIds = $blockingSchedules->pluck('car_id')->unique()->values()->all();
         $bookedStudentIds = $blockingSchedules->pluck('student_id')->unique()->values()->all();
 
         $availableInstructorIds = User::query()
             ->where('role', UserRole::Instructor)
             ->availableAtBranch($branch)
-            ->when($bookedInstructorIds !== [], static fn ($query) => $query->whereNotIn('id', $bookedInstructorIds))
+            ->when($unavailableInstructorIds !== [], static fn ($query) => $query->whereNotIn('id', $unavailableInstructorIds))
             ->orderBy('name')
             ->pluck('id')
             ->all();
@@ -199,6 +226,7 @@ class ScheduleController extends Controller
             'slot_key' => $sessionDate.'|'.$timeSlot,
             'occupied' => $occupied,
             'booked_instructor_ids' => $bookedInstructorIds,
+            'holiday_instructor_ids' => $holidayInstructorIds,
             'booked_car_ids' => $bookedCarIds,
             'booked_student_ids' => $bookedStudentIds,
             'available_instructor_ids' => $availableInstructorIds,
