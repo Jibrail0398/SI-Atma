@@ -2,7 +2,7 @@
 
 @section('title', 'Pembayaran')
 @section('page_title', 'Manajemen Pembayaran')
-@section('page_subtitle', 'Catat pelunasan siswa baru maupun penambahan paket siswa lama')
+@section('page_subtitle', 'Pencatatan Pembayaran Siswa Baru atau Penambahan Paket')
 
 @section('content')
     @php

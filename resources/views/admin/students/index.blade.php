@@ -2,7 +2,7 @@
 
 @section('title', 'Data Siswa')
 @section('page_title', 'Manajemen Siswa')
-@section('page_subtitle', 'Pendaftaran siswa baru dan tambah paket dilakukan melalui menu Pembayaran')
+@section('page_subtitle', 'Informasi Siswa')
 
 @section('content')
     @php
