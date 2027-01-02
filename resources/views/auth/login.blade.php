@@ -33,14 +33,12 @@
                 <h1 class="text-3xl font-bold leading-tight tracking-tight text-slate-900 xl:text-4xl">
                     Kelola jadwal latihan, armada, dan pembayaran dalam satu ruang kerja.
                 </h1>
-                <p class="text-sm leading-relaxed text-slate-800">
-                    Dirancang khusus untuk Admin, Instruktur, dan Superadmin Atma Stir agar operasional harian kursus mengemudi berjalan tertib, cepat, dan akurat.
-                </p>
+                
             </div>
 
             <div class="relative z-10 flex flex-wrap items-center gap-3 text-xs font-medium text-slate-800">
                 <span class="rounded-lg border border-slate-900/15 bg-brand-300/70 px-3 py-1.5">Jam Operasional 07.00 – 20.00 WIB</span>
-                <span class="rounded-lg border border-slate-900/15 bg-brand-300/70 px-3 py-1.5">Akses Internal Terverifikasi</span>
+                
             </div>
 
             {{-- Aksen Geometris Halus --}}
